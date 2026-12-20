@@ -168,9 +168,14 @@ def _compute(ds: dict, sc: dict, pumps: list[dict], water: list[float] | None = 
             "mean_index": sum(z["risk_index"] for z in zones) / len(zones), "band_counts": counts, "inlet_open": open_}
 
 
+def is_place(z: dict) -> bool:
+    """Something mapped to protect: a building, road or key facility (mirrors isPlace() in risk.ts)."""
+    return z["n_buildings"] > 0 or z["road_m"] > 0 or sum(z["facilities"].values()) > 0
+
+
 def choose_pump_sites(ds: dict, no_pump: dict) -> list[dict]:
     by_id = {z["id"]: z for z in ds["zones"]["zones"]}
-    ranked = sorted(no_pump["zones"], key=lambda zr: -(zr["risk_index"] * (0.6 + 0.4 * by_id[zr["zone_id"]]["exposure"])))
+    ranked = sorted((zr for zr in no_pump["zones"] if is_place(by_id[zr["zone_id"]])), key=lambda zr: -(zr["risk_index"] * (0.6 + 0.4 * by_id[zr["zone_id"]]["exposure"])))
     sites: list[dict] = []
     for zr in ranked:
         z = by_id[zr["zone_id"]]

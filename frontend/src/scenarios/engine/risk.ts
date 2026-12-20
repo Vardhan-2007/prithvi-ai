@@ -150,7 +150,7 @@ function compute(ds: Dataset, sc: Scenario, pumps: PumpSite[], water?: number[])
  * simulated water, so siting them from the final (water-based) score would be circular. */
 export function choosePumpSites(ds: Dataset, noPump: ScenarioResult): PumpSite[] {
   const byId = new Map(ds.zones.zones.map((z) => [z.id, z]));
-  const ranked = [...noPump.zones].sort((a, b) => b.index * (0.6 + 0.4 * byId.get(b.id)!.exposure) - a.index * (0.6 + 0.4 * byId.get(a.id)!.exposure));
+  const ranked = noPump.zones.filter((zr) => isPlace(byId.get(zr.id)!)).sort((a, b) => b.index * (0.6 + 0.4 * byId.get(b.id)!.exposure) - a.index * (0.6 + 0.4 * byId.get(a.id)!.exposure));
   const sites: PumpSite[] = [];
   for (const zr of ranked) {
     const z = byId.get(zr.id)!;
@@ -183,6 +183,12 @@ export interface ExposureSummary {
   roadKm: number;
 }
 
+/** A zone with no mapped building, road or key facility has nothing to protect. It keeps its index on the map,
+ * but it is never ranked, listed for action or given a pump. Mirrors is_place() in engine.py. */
+export function isPlace(z: Zone) {
+  return z.n_buildings > 0 || z.road_m > 0 || z.facilities.health + z.facilities.emergency + z.facilities.shelter > 0;
+}
+
 export function isFlagged(z: ZoneResult) { return z.band === "higher" || z.band === "highest"; }
 
 export function exposureSummary(ds: Dataset, res: ScenarioResult): ExposureSummary {
@@ -213,7 +219,7 @@ export interface PriorityItem {
 /** Inspection-priority aid: index weighted by exposure. Not an evacuation or dispatch instruction. */
 export function rankPriority(ds: Dataset, res: ScenarioResult, n = 10): PriorityItem[] {
   const byId = new Map(ds.zones.zones.map((z) => [z.id, z]));
-  const items = res.zones.map((r) => {
+  const items = res.zones.filter((zr) => isPlace(byId.get(zr.id)!)).map((r) => {
     const zone = byId.get(r.id)!;
     const f = zone.facilities.health + zone.facilities.emergency + zone.facilities.shelter;
     const priority = r.index * (0.6 + 0.4 * zone.exposure) + 4 * Math.min(f, 2);
@@ -225,14 +231,14 @@ export function rankPriority(ds: Dataset, res: ScenarioResult, n = 10): Priority
 }
 
 export const BAND_COLORS: Record<Band, string> = {
-  lower: "#2dd4bf", moderate: "#facc15", higher: "#fb923c", highest: "#ef4444",
+  lower: "#ffe9a3", moderate: "#fbbd4a", higher: "#e8731c", highest: "#b3261e",
 };
 
-/** Continuous colour ramp for index 0..100 (teal -> yellow -> orange -> red). */
+/** Continuous colour ramp for index 0..100 (pale yellow -> amber -> orange -> red). */
 export function indexColor(v: number): [number, number, number] {
   const stops: [number, [number, number, number]][] = [
-    [0, [0.07, 0.35, 0.45]], [35, [0.18, 0.78, 0.7]], [48, [0.98, 0.8, 0.08]],
-    [60, [0.98, 0.45, 0.13]], [80, [0.94, 0.15, 0.15]], [100, [0.6, 0.05, 0.2]],
+    [0, [0.93, 0.93, 0.87]], [35, [1.0, 0.91, 0.64]], [48, [0.98, 0.74, 0.29]],
+    [60, [0.91, 0.45, 0.11]], [80, [0.70, 0.15, 0.12]], [100, [0.45, 0.05, 0.07]],
   ];
   for (let i = 0; i < stops.length - 1; i++) {
     const [a, ca] = stops[i], [b, cb] = stops[i + 1];

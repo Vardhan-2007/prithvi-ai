@@ -10,7 +10,7 @@ const id0 = ds.inlets[0].id, id1 = ds.inlets[1].id;
 
 describe("share links", () => {
   it("round-trips a full scenario", () => {
-    const sc: Scenario = { ...BASELINE, name: "Cyclone తుఫాను test", rainfallMm: 142.5, durationH: 9, blockageFrac: 0.35, pumps: true,
+    const sc: Scenario = { ...BASELINE, name: "High rainfall + partial drainage blockage", rainfallMm: 142.5, durationH: 9, blockageFrac: 0.35, pumps: true,
       soilWetness: 0.8, seaLevelM: 1.2, overrides: { [id0]: "blocked", [id1]: "cleared" } };
     const back = decodeScenario(encodeScenario(sc), ds)!;
     expect(back).toMatchObject({ name: sc.name, rainfallMm: 142.5, durationH: 9, blockageFrac: 0.35, pumps: true, soilWetness: 0.8, seaLevelM: 1.2, overrides: sc.overrides });
@@ -27,6 +27,11 @@ describe("share links", () => {
     expect(scenarioFromHash(url.slice(url.indexOf("#")), ds)!.rainfallMm).toBe(80);
     expect(scenarioFromHash("#nothing", ds)).toBeNull();
   });
+  it("never shows a link writer's own words", () => {
+    const code = encodeScenario({ ...BASELINE, name: "IMD RED ALERT: EVACUATE NOW" } as Scenario);
+    expect(decodeScenario(code, ds)!.name).toBe("Shared scenario");
+  });
+
   it("rejects or clamps bad links", () => {
     const enc = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
     expect(decodeScenario("!!!", ds)).toBeNull();

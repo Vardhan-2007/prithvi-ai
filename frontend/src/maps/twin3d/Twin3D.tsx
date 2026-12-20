@@ -4,17 +4,12 @@ import { useStore } from "../../store";
 import { TwinScene, VERT_EXAGGERATION, type HoverInfo } from "./scene/TwinScene";
 import { simData, depthAtPlayhead, peakAtPlayhead } from "./sim/simController";
 import { stormRateMmH } from "./sim/storm";
-import { xyToLonLat } from "../../scenarios/engine/dataset";
+import { CHANGE, WATER_CLASSES } from "../../components/palette";
 import { BAND_COLORS } from "../../scenarios/engine/risk";
 import { useT } from "../../components/i18n/i18n";
 import { useRoute } from "../../dashboard/risk/useRoute";
 import { NavPad, type NavApi } from "../../components/NavPad";
 import { drainStatics } from "../../scenarios/engine/drains";
-
-const fmtClock = (s: number) => {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
-  return `T+${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-};
 
 export function Twin3D() {
   const t = useT();
@@ -89,21 +84,15 @@ export function Twin3D() {
   }, [route, tab]);
   useEffect(() => { sceneRef.current?.setAutoRotate(auto); }, [auto]);
 
-  const [lon, lat] = xyToLonLat(ds, ds.meta.size_m[0] / 2, ds.meta.size_m[1] / 2);
   return (
     <div className="twin">
       <div ref={host} className="twin-canvas" />
-      <div className="hud hud-tl">
-        <div className="hud-title">{scenario.name || t("hud.custom")}</div>
-        <div className="hud-sub">{lat.toFixed(4)}°N, {lon.toFixed(4)}°E</div>
-        <div className="hud-sub">{ds.meta.name}</div>
-        <div className="hud-clock">{fmtClock(live?.t ?? 0)}</div>
-        <div className="hud-sub">{t("hud.exag", { n: VERT_EXAGGERATION })}</div>
-      </div>
       <div className="hud hud-tr">
-        <button className="chip" onClick={() => sceneRef.current?.resetView("persp")}>{t("hud.persp")}</button>
-        <button className="chip" onClick={() => sceneRef.current?.resetView("top")}>{t("hud.top")}</button>
-        <button className={"chip" + (auto ? " on" : "")} onClick={() => setAuto(!auto)}>{t("hud.orbit")}</button>
+        <div className="seg">
+          <button onClick={() => sceneRef.current?.resetView("persp")}>{t("hud.persp")}</button>
+          <button onClick={() => sceneRef.current?.resetView("top")}>{t("hud.top")}</button>
+          <button className={auto ? "on" : ""} aria-pressed={auto} onClick={() => setAuto(!auto)}>{t("hud.orbit")}</button>
+        </div>
       </div>
       <div className="hud hud-bl">
         {layers.risk !== "off" ? (
@@ -111,13 +100,13 @@ export function Twin3D() {
             <div className="legend-title">{layers.risk === "index" ? t("legend.index") : t("legend.delta")}</div>
             {layers.risk === "index"
               ? (["lower", "moderate", "higher", "highest"] as const).map((b) => <div key={b} className="legend-row"><i style={{ background: BAND_COLORS[b] }} />{t(`band.${b}`)}</div>)
-              : <><div className="legend-row"><i style={{ background: "#f43f5e" }} />{t("legend.up")}</div><div className="legend-row"><i style={{ background: "#2dd4bf" }} />{t("legend.down")}</div></>}
+              : <><div className="legend-row"><i style={{ background: CHANGE.up }} />{t("legend.up")}</div><div className="legend-row"><i style={{ background: CHANGE.down }} />{t("legend.down")}</div></>}
           </div>
         ) : null}
         <div className="legend">
           <div className="legend-title">{layers.peak ? t("legend.peak") : t("legend.depth")}</div>
-          <div className="depth-bar" />
-          <div className="depth-scale"><span>0</span><span>0.4</span><span>0.8</span><span>1.2+ m</span></div>
+          <div className="legend-scale">{WATER_CLASSES.map((c) => <span key={c.from} className="legend-row"><i style={{ background: c.color }} />{c.label}</span>)}</div>
+          <div className="legend-note">{t("legend.tint")} {t("hud.exag", { n: VERT_EXAGGERATION })}</div>
         </div>
       </div>
       <div className="hint-bar">{t("nav.hint3d")}</div>

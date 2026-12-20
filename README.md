@@ -12,7 +12,7 @@ A real-time **3D flood-scenario twin** of a city neighbourhood: change the rain 
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-73%20Python%20%2B%2069%20web-brightgreen)
+![Tests](https://img.shields.io/badge/tests-132%20Python%20%2B%20153%20web-brightgreen)
 
 ![PRITHVI AI — 3D flood twin of central Kakinada](docs/images/01-overview-3d.jpg)
 
@@ -48,9 +48,9 @@ Built for **HackWithAditya 2026** — theme *Smart Infrastructure & Water*.
 | **Guided demo** | "▶ 1-minute demo" in the header walks a judge or officer through the twin, a heavier storm, inspection priority, tide and wet ground, what money buys and the self-check, setting the app up at each step. |
 | **Shareable links** | "Copy link to this scenario" puts the whole what-if (rain or hourly storm, blockage, individual drains, pumps, ground and sea) in the link itself; opening it shows the same scenario. Nothing is uploaded; links are validated and clamped. |
 | **Zone names** | Zones are named after the nearest OSM street (or a nearby facility) instead of "zone_142", in the lists, the zone panel, the 3D tooltip and the brief. |
-| **Live alert** | In Live mode, one line answers "do we need to act?" for the forecast window (how many zones sure / maybe), with the officer brief one click away. |
+| **Live alert** | In Live mode, one line answers "do we need to act?" for the forecast window (how many zones in all cases / in the heavy case only), with the officer brief one click away. |
 | **Control Room** | For municipal officers: a readiness stage (our planning rule on IMD rain classes), an action list with team, name and status, Excel download, a draft CAP alert that is never sent, possible shelter buildings and emergency numbers. |
-| **Officer brief** | Each flagged zone is marked **sure** (flagged even with less rain and fewer blocked drains) or **maybe** (only in the worse case). One click gives a printable English / Telugu brief: nearest street, coordinates, which drains to clear, where a pump helps, which facilities to check; or copy it as text for WhatsApp. |
+| **Officer brief** | Each flagged zone with something mapped in it is marked **all cases** (flagged even with less rain and fewer blocked drains) or **heavy case only**. One click gives a printable English / Telugu brief: nearest street, coordinates, which assumed drain points to check, where a pump helps, which facilities to check; or copy it as text for WhatsApp. |
 | **What money buys** | A cheapest-first plan (clear a blocked drain, put out pumps) with editable placeholder costs, drawn as money spent against zones still flagged; apply any step to the scenario in one click. |
 | **Field reports** | Log waterlogging seen on the ground (date, place, depth); it stays on the device, counts in the Replay check and downloads in the validation-file format for review. |
 | **Finer terrain + mapped drains** | `make upgrade-check` builds a 30 m terrain (Copernicus GLO-30) with OSM drains cut in, replays every reported day on old and new data, and changes nothing unless you run `make upgrade-apply`. See [`docs/terrain-and-drains-upgrade.md`](docs/terrain-and-drains-upgrade.md). |
@@ -124,7 +124,7 @@ flowchart LR
 1. **Data pipeline** (`gis-engine`) downloads OpenStreetMap buildings, roads and facilities plus a coarse elevation model, rasterises them to a 12.5 m grid, fills spurious pits in the terrain, and derives per-zone indicators.
 2. **Risk index** (`ai-engine/risk_scoring`, mirrored in TypeScript) combines terrain, rainfall, drainage vulnerability and exposure with transparent weights; once the flood simulation finishes, the simulated water in each zone (W) becomes the largest factor.
 3. **Flood solver** is a mass-conserving 2-D *virtual-pipe* shallow-water model. It runs in a Web Worker for the live 3D view; an independent NumPy implementation (`backend/simulation`) is used as a reference, and a test checks the two agree.
-4. **Assistant** (`ai-engine/rag`) is extractive BM25 retrieval: it quotes cited sentences from a small document set, or abstains. No generative model is involved.
+4. **Assistant** (`ai-engine/rag`) is extractive BM25 retrieval: it quotes cited sentences from a small document set, or abstains. No generative model is involved in the assistant. (The only generative feature is the optional IBM Granite draft note in the Control Room, `docs/ai-setup.md`.)
 
 More detail: [`docs/methodology.md`](docs/methodology.md) · [`docs/architecture.md`](docs/architecture.md).
 
@@ -212,7 +212,7 @@ prithvi-ai/
 ## Development
 
 ```bash
-make test                 # 73 Python tests + 69 web tests + typecheck
+make test                 # 132 Python tests + 153 web tests + typecheck
 python3 -m pytest -q      # Python only (risk index, parity with TypeScript, solver, RAG, API)
 cd frontend && npm test   # solver tests (mass conservation, determinism, monotonicity)
 make data                 # re-download OSM + DEM and rebuild data/processed (cached in data/raw)

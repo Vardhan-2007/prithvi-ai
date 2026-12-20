@@ -32,7 +32,7 @@ PRITHVI AI is a browser-based digital twin of 2.7 km² of central Kakinada. It i
 buildings, roads and facilities, Copernicus terrain and 56 drain points. Users set or forecast a storm (live
 51-member ECMWF ensemble rain), drain blockage, ground wetness and tide or surge level. A shallow-water flood
 solver then shows water spreading hour by hour in 3D. A transparent risk index ranks 272 zones. After the run it
-switches to the simulated water. Officers get a ranked inspection list in which each zone is "sure" or "maybe"
+switches to the simulated water. Officers get a ranked inspection list in which each zone is marked "all cases" or "heavy case only"
 across forecast uncertainty, a printable English/Telugu brief (which drains to clear, where pumps help), a
 cheapest-first "what money buys" plan, safe routes, and a cited assistant that refuses to guess. Uniquely, it checks
 itself. A Replay mode re-runs past storm days with the rain that actually fell and scores the result against news
@@ -51,7 +51,7 @@ and field reports. It reports honestly where it misses.
 | Flood simulation | Shallow-water ("virtual pipe") solver in the browser (and the same solver in Python, checked for parity by tests); rain, drains, blocked drains, pumps, wet ground, tide/surge |
 | Live mode | Real ECMWF 51-member ensemble rain forecast (24–72 h) as low / likely / high cases, plus today's soil moisture and tide from Open-Meteo |
 | Risk and priority | 272 zones scored on terrain, rain, drainage, exposure, then on the simulated water; ranked inspection list with street names |
-| Sure / maybe | Each flagged zone tested against a low and a high case: "sure" zones stay flagged even with less rain and fewer blocked drains |
+| All cases / heavy case only | Each flagged zone tested against a low and a high case: "all cases" zones stay flagged even with less rain and fewer blocked drains |
 | Officer brief | One-page printable brief in English or Telugu, or copied as text for WhatsApp |
 | What money buys | Cheapest-first plan of drain clearing and pumps, with editable costs, as a chart; one click applies it |
 | Routes | Safest road route between facilities in dry and flooded conditions |
@@ -60,15 +60,15 @@ and field reports. It reports honestly where it misses.
 | Assistant | Answers from the project's own documents with citations, in the browser or through the API; refuses off-topic and personal-safety questions |
 | Control Room | Readiness stage, action list with teams and ticks, Excel download, draft alert in CAP format, emergency numbers |
 | Usability | English / Telugu, light or dark view, larger text, 1-minute guided demo, shareable scenario links, works on phones |
-| Quality | about 120 Python + 149 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
+| Quality | 132 Python + 153 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
 
 ### Limitations (stated in the app as well)
 
 1. The risk index is a relative score, not a flood probability or a depth. The flood model is **not calibrated**.
-2. **Validation result: 0 hits so far.** Replaying the three reported storm days, the flagged zones are 558–1,540 m from the reported streets. The main suspected cause is the terrain data. A 30 m upgrade was tested on 20 December: still 0 hits, so it was not applied (`docs/validation.md`).
+2. **Validation result: 0 hits so far.** Replaying the three reported storm days, the flagged zones are 558–1,540 m from the reported streets. The main suspected cause is the terrain data, though blocked drains cannot be ruled out. A 30 m upgrade was tested on 20 December: still 0 hits, so it was not applied (`docs/validation.md`).
 3. The drain points are proxies (no drainage inventory exists in open data). Blockage is a what-if setting.
 4. The forecast rain is uniform over the pilot (one ~25 km model cell). Thunderstorm bursts are smoothed.
-5. The wet-ground and tide effects, the sure/maybe brackets and the costs are assumptions, documented in `docs/methodology.md`.
+5. The wet-ground and tide effects, the low and high cases and the costs are assumptions, documented in `docs/methodology.md`.
 6. The Telugu text is a first draft. Not an alert or evacuation tool.
 
 ## Setup steps

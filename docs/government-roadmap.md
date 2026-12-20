@@ -22,6 +22,7 @@ it got done, and whom to call.** That is what was added now.
 | 6 | **Possible shelter buildings** and **emergency numbers** | Where to go, whom to phone | Everything needed on one screen |
 | 7 | **Light view, bigger text, keyboard use, Telugu** | Easy to read for everyone | First steps toward government accessibility rules |
 | 8 | **Random-guess yardstick** in Replay | Did we do better than closing our eyes and pointing? | An honest way to prove any improvement |
+| 9 | **Clearer screen** (branch `feature/gov-ui`): three numbered steps, five sections, flat government style | Choose, look, act, like steps 1, 2, 3 in a school book | A new officer can find things without training |
 
 ## Still needed, most important first
 

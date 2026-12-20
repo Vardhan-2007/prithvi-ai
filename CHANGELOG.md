@@ -4,6 +4,32 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (20 December 2026): after a strict review
+- Zones with no mapped building, road or key facility are no longer ranked, listed for action, given a pump or counted by the money plan.
+- "Sure" and "maybe" are now "all cases" and "heavy case only": they compare scenarios and are not a claim of accuracy.
+- The assistant states the replay result (0 hits) when asked how accurate the model is.
+- Drain jobs say the drain points are assumed.
+
+### Fixed (20 December 2026): after a strict review
+- A shared link could show any text as the scenario name; only the app's own names are kept now.
+- MapLibre upgraded from 4.7 to 5.24 (critical XSS advisory); map popups are built from text, not HTML.
+- NaN or Infinity in a request returned a server error; it is now refused with 422.
+- OpenStreetMap is credited in the footer on every view.
+
+### Added (20 December 2026): optional AI draft note (IBM Granite)
+- Control Room can ask IBM Granite (watsonx.ai) to word a short note for ward staff from the figures on screen. Off unless the server has a key (`docs/ai-setup.md`).
+- The browser sends numbers and ids only; a draft with an unknown number or evacuation advice is not shown; at most 12 drafts in 10 minutes per server.
+
+### Changed (20 December 2026): interface redesign
+- Flat government-style look after the rules of UX4G: light by default, one navy brand colour, no gradients, 4 px corners; a dark view is still available.
+- Three numbered steps (choose the storm, see where water goes, decide and act); nine tabs grouped into five sections; Run button always in view.
+- View switch, storm name and clock moved to a bar above the map; engine status and data date moved to the footer.
+- 3D view is now a daylight model; water depth in four blue classes; risk from pale yellow to dark red; change in blue and red.
+- 2D map has a key for its dots.
+
+### Fixed (20 December 2026)
+- 2D map "change" view coloured increases with the risk-score scale; it now has its own blue to red scale.
+
 ### Added (20 December 2026)
 - **Control Room** tab (opens first): readiness stage from IMD rain classes (our own planning rule), action list with team, name and status, Excel (CSV) download, possible shelter buildings, emergency numbers.
 - **Draft alert** in CAP 1.2, English and Telugu; always "Draft" and "Restricted", never sent.

@@ -12,12 +12,13 @@ import { indexColor } from "../../../scenarios/engine/risk";
 import type { Layers } from "../../../store";
 import type { NavApi } from "../../../components/NavPad";
 import { facadeTextures, groundTexture, roadTexture } from "./textures";
+import { CHANGE, DRAIN, DRAIN_LEVEL, FACILITY, NAVY, WATER_CLASSES, hexNumber } from "../../../components/palette";
 
 export const VERT_EXAGGERATION = 3; // applied to terrain relief only - buildings, trees and water depth stay true size
 const EX = VERT_EXAGGERATION;
-const FAC_COLORS: Record<string, number> = { health: 0xef4444, emergency: 0xf59e0b, shelter: 0x22c55e, other: 0x94a3b8 };
-const WALL_PALETTE: [number, number, number][] = [[0.95, 0.93, 0.88], [0.86, 0.88, 0.92], [0.97, 0.88, 0.78], [0.84, 0.87, 0.8], [0.93, 0.82, 0.78], [0.9, 0.9, 0.9]];
-const ROOF_PALETTE: [number, number, number][] = [[0.2, 0.2, 0.22], [0.42, 0.21, 0.16], [0.14, 0.14, 0.15], [0.32, 0.3, 0.28], [0.5, 0.26, 0.2]];
+const FAC_COLORS: Record<string, number> = { health: hexNumber(FACILITY.health), emergency: hexNumber(FACILITY.emergency), shelter: hexNumber(FACILITY.shelter), other: hexNumber(FACILITY.other) };
+const WALL_PALETTE: [number, number, number][] = [[0.94, 0.93, 0.9], [0.9, 0.91, 0.92], [0.95, 0.91, 0.85], [0.89, 0.91, 0.87], [0.92, 0.88, 0.85], [0.93, 0.93, 0.93]];
+const ROOF_PALETTE: [number, number, number][] = [[0.2, 0.22, 0.26], [0.42, 0.17, 0.11], [0.13, 0.16, 0.21], [0.3, 0.28, 0.25], [0.5, 0.24, 0.15]];
 const ROAD_RANK: Record<string, number> = { primary: 0.17, secondary: 0.16, tertiary: 0.15, unclassified: 0.14, residential: 0.13, service: 0.12, living_street: 0.12 };
 const MIN_DIST = 50, MAX_DIST = 3600, MAX_POLAR = 1.5, MIN_POLAR = 0.06;
 
@@ -27,6 +28,11 @@ export interface SceneCallbacks {
   onInlet(id: string): void;
   onHover(info: HoverInfo | null, x: number, y: number): void;
 }
+
+// vertex colours are read as linear light, so palette colours (sRGB) are converted before use
+const toLinear = (c: number) => Math.pow(c, 2.2);
+const linear = (hex: string) => [1, 3, 5].map((i) => toLinear(parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number];
+const UP = linear(CHANGE.up), DOWN = linear(CHANGE.down);
 
 const rnd = (s: number) => { const x = Math.sin(s * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
 
@@ -44,6 +50,13 @@ attribute float aDepth; attribute vec2 aFlow;
 varying float vDepth; varying vec2 vFlow; varying vec3 vWorld;
 void main(){ vDepth = aDepth; vFlow = aFlow; vec4 wp = modelMatrix * vec4(position, 1.0); vWorld = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`;
 
+// depth classes from the shared palette, as GLSL (linear colour is applied in main)
+const rgb = (hex: string) => `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(", ")})`;
+const WATER_RAMP = `vec3 ramp(float d){
+${WATER_CLASSES.slice(1).reverse().map((c) => `  if (d >= ${c.from.toFixed(2)}) return ${rgb(c.color)};`).join("\n")}
+  return ${rgb(WATER_CLASSES[0].color)};
+}`;
+
 const WATER_FRAG = /* glsl */ `
 uniform float uTime; uniform float uRain; uniform vec3 uSun;
 varying float vDepth; varying vec2 vFlow; varying vec3 vWorld;
@@ -51,14 +64,7 @@ float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
 float hgt(vec2 p){ return vnoise(p)*0.6 + vnoise(p*2.3+7.1)*0.3 + vnoise(p*5.1-3.3)*0.1; }
-vec3 ramp(float d){
-  vec3 c0 = vec3(0.36,0.74,0.86), c1 = vec3(0.16,0.45,0.92), c2 = vec3(0.20,0.22,0.74), c3 = vec3(0.65,0.12,0.45), c4 = vec3(0.92,0.22,0.15);
-  if (d < 0.15) return mix(c0*0.9, c0, d/0.15);
-  if (d < 0.45) return mix(c0, c1, (d-0.15)/0.30);
-  if (d < 0.85) return mix(c1, c2, (d-0.45)/0.40);
-  if (d < 1.15) return mix(c2, c3, (d-0.85)/0.30);
-  return mix(c3, c4, clamp((d-1.15)/0.3, 0.0, 1.0));
-}
+${WATER_RAMP}
 void main(){
   float d = vDepth;
   float a = smoothstep(0.003, 0.09, d);
@@ -83,12 +89,12 @@ void main(){
   float diff = clamp(dot(n, L), 0.0, 1.0) * 0.55 + 0.45;
   vec3 sky = pow(vec3(0.50, 0.60, 0.76), vec3(2.2));
   vec3 col = base * diff;
-  col = mix(col, sky, fres * 0.55);
+  col = mix(col, sky, fres * 0.18);
   float spec = pow(clamp(dot(reflect(-L, n), V), 0.0, 1.0), 90.0) * 1.1;
-  col += vec3(spec) + vec3(ring * 0.55);
+  col += vec3(spec * 0.25) + vec3(ring * 0.3);
   float foam = smoothstep(0.07, 0.0, d) * (0.45 + 0.55 * vnoise(vWorld.xz * 0.8 + uTime * 0.25));
-  col = mix(col, vec3(0.85, 0.9, 0.93), foam * 0.7);
-  float alpha = a * (0.62 + 0.3 * clamp(d * 1.2, 0.0, 1.0)) + foam * 0.18 + ring * 0.2;
+  col = mix(col, vec3(0.75, 0.85, 0.92), foam * 0.35);
+  float alpha = a * (0.8 + 0.15 * clamp(d * 1.2, 0.0, 1.0)) + ring * 0.2;
   gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.93));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -99,10 +105,10 @@ const SKY_FRAG = /* glsl */ `
 varying vec3 vDir; uniform vec3 uSun;
 void main(){
   float h = clamp(vDir.y, -0.2, 1.0);
-  vec3 horizon = vec3(0.36, 0.42, 0.52), mid = vec3(0.16, 0.22, 0.36), zenith = vec3(0.05, 0.08, 0.17);
+  vec3 horizon = vec3(0.90, 0.91, 0.92), mid = vec3(0.82, 0.86, 0.90), zenith = vec3(0.72, 0.79, 0.87);
   vec3 c = mix(horizon, mid, smoothstep(0.0, 0.35, h)); c = mix(c, zenith, smoothstep(0.3, 1.0, h));
-  c = mix(c, vec3(0.12,0.14,0.18), smoothstep(0.0, -0.2, vDir.y));
-  float s = max(dot(normalize(vDir), normalize(uSun)), 0.0); c += vec3(1.0, 0.8, 0.55) * (pow(s, 24.0) * 0.35 + pow(s, 6.0) * 0.12);
+  c = mix(c, vec3(0.88,0.89,0.89), smoothstep(0.0, -0.2, vDir.y));
+  float s = max(dot(normalize(vDir), normalize(uSun)), 0.0); c += vec3(1.0, 0.95, 0.85) * pow(s, 24.0) * 0.08;
   gl_FragColor = vec4(pow(c, vec3(2.2)), 1.0);
   #include <colorspace_fragment>
 }`;
@@ -165,14 +171,14 @@ export class TwinScene {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMapping = THREE.NeutralToneMapping; this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     container.appendChild(this.renderer.domElement);
     container.tabIndex = 0; container.style.outline = "none";
     this.labels = new CSS2DRenderer(); this.labels.domElement.className = "labels-layer"; container.appendChild(this.labels.domElement);
 
-    this.scene.fog = new THREE.FogExp2(0x3a4558, 0.00016);
+    this.scene.fog = new THREE.FogExp2(0xdfe3e6, 0.00011);
     this.buildSky(); this.buildLights();
     this.scene.add(this.world);
 
@@ -208,19 +214,19 @@ export class TwinScene {
     // image-based lighting from the same sky: gives wet roads, glass and water believable reflections
     const pm = new THREE.PMREMGenerator(this.renderer);
     const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), mat));
-    this.scene.environment = pm.fromScene(envScene, 0.02).texture; this.scene.environmentIntensity = 0.55;
+    this.scene.environment = pm.fromScene(envScene, 0.02).texture; this.scene.environmentIntensity = 0.3;
     pm.dispose();
   }
 
   private buildLights() {
-    this.scene.add(new THREE.HemisphereLight(0x9db4d6, 0x2a2f3a, 0.55));
-    const sun = new THREE.DirectionalLight(0xffe9cf, 2.1);
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0xbdb5a6, 0.8));
+    const sun = new THREE.DirectionalLight(0xfff6e8, 2.3);
     sun.position.set(this.W / 2 - 900, 1250, -this.H / 2 + 850); sun.target.position.set(this.W / 2, 0, -this.H / 2);
     sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
     const s = sun.shadow.camera; s.left = -1250; s.right = 1250; s.top = 1250; s.bottom = -1250; s.near = 100; s.far = 4000;
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.8; sun.shadow.radius = 3;
     this.scene.add(sun, sun.target); this.sun = sun;
-    const rim = new THREE.DirectionalLight(0x6f8fff, 0.5); rim.position.set(1200, 500, -900); this.scene.add(rim);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.2); rim.position.set(1200, 500, -900); this.scene.add(rim);
   }
 
   // ------------------------------------------------------------------ construction
@@ -235,8 +241,8 @@ export class TwinScene {
       pos[k * 3] = (i + 0.5) * cell; pos[k * 3 + 1] = z * EX; pos[k * 3 + 2] = -(j + 0.5) * cell;
       uv[k * 2] = ((i + 0.5) * cell) / 46; uv[k * 2 + 1] = ((j + 0.5) * cell) / 46;
       const t = (z - lo) / (hi - lo + 1e-6), v = (rnd(k) - 0.5) * 0.05;
-      // dusty urban ground: olive-grey in the low parts, lighter dry earth on the high parts
-      this.baseColors.set([0.3 + 0.11 * t + v, 0.31 + 0.09 * t + v, 0.26 + 0.07 * t + v * 0.6], k * 3);
+      // pale ground like a paper map: slightly darker in the low parts, lighter on the high parts
+      this.baseColors.set([0.58 + 0.14 * t + v * 0.5, 0.57 + 0.13 * t + v * 0.5, 0.49 + 0.12 * t + v * 0.3], k * 3);
     }
     this.terrainColors.set(this.baseColors);
     const idx: number[] = [];
@@ -273,10 +279,10 @@ export class TwinScene {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(edge.flatMap(mk)), 3)); g.computeVertexNormals();
-    this.world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x1b222e, roughness: 1, side: THREE.DoubleSide })));
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(this.W * 4, this.H * 4), new THREE.MeshStandardMaterial({ color: 0x151a24, roughness: 1 }));
+    this.world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a9a93, roughness: 1, side: THREE.DoubleSide })));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(this.W * 4, this.H * 4), new THREE.MeshStandardMaterial({ color: 0xd9dcde, roughness: 1 }));
     plate.rotation.x = -Math.PI / 2; plate.position.set(this.W / 2, base - 0.2, -this.H / 2); plate.receiveShadow = true; this.world.add(plate);
-    const grid = new THREE.GridHelper(Math.max(this.W, this.H) * 2.4, 48, 0x26334f, 0x1a2338);
+    const grid = new THREE.GridHelper(Math.max(this.W, this.H) * 2.4, 48, 0xb7bdc2, 0xc6cbcf);
     grid.position.set(this.W / 2, base, -this.H / 2); this.world.add(grid);
   }
 
@@ -313,7 +319,7 @@ export class TwinScene {
     this.bColors = wallsG.getAttribute("color").array as Float32Array;
     const tex = facadeTextures(this.aniso);
     this.walls = new THREE.Mesh(wallsG, new THREE.MeshStandardMaterial({
-      vertexColors: true, map: tex.map, emissiveMap: tex.emissive, emissive: new THREE.Color(1, 0.82, 0.55), emissiveIntensity: 1.35, roughness: 0.72, metalness: 0.05, envMapIntensity: 0.6,
+      vertexColors: true, map: tex.map, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.3,
     }));
     this.roofs = new THREE.Mesh(roofsG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.02 }));
     for (const m of [this.walls, this.roofs]) { m.castShadow = true; m.receiveShadow = true; this.world.add(m); }
@@ -381,7 +387,7 @@ export class TwinScene {
         const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
         let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
         const [px, py] = pts[i], z = this.gz(px, py) + 0.2;
-        pos.push(px - dy * hw, z, -(py + dx * hw), px + dy * hw, z, -(py - dx * hw)); col.push(0.55, 0.56, 0.58, 0.55, 0.56, 0.58);
+        pos.push(px - dy * hw, z, -(py + dx * hw), px + dy * hw, z, -(py - dx * hw)); col.push(0.78, 0.78, 0.76, 0.78, 0.78, 0.76);
         if (i > 0) idx.push(v - 2, v, v - 1, v - 1, v, v + 1);
         v += 2;
       }
@@ -411,7 +417,7 @@ export class TwinScene {
     for (let i = 0; i < n; i++) {
       const [x, y, r, t] = spots[i], z = this.gz(x, y), trunkH = 1.8 + r * 0.45;
       m.compose(new THREE.Vector3(x, z + trunkH + r * 0.55, -y), q, new THREE.Vector3(r, r * 0.8, r)); canopy.setMatrixAt(i, m);
-      c.setRGB(0.1 + t * 0.12, 0.26 + t * 0.16, 0.1 + t * 0.05); canopy.setColorAt(i, c);
+      c.setRGB(0.22 + t * 0.1, 0.4 + t * 0.14, 0.2 + t * 0.05); canopy.setColorAt(i, c);
       m.compose(new THREE.Vector3(x, z + trunkH / 2, -y), q, new THREE.Vector3(1, trunkH, 1)); trunk.setMatrixAt(i, m);
     }
     for (const mesh of [canopy, trunk]) { mesh.castShadow = true; mesh.receiveShadow = true; this.trees.add(mesh); }
@@ -446,14 +452,14 @@ export class TwinScene {
     const m = new THREE.Matrix4();
     this.ds.inlets.forEach((inl, i) => {
       m.makeTranslation(inl.x, this.gz(inl.x, inl.y) + 0.9, -inl.y); this.inletMesh.setMatrixAt(i, m);
-      this.inletMesh.setColorAt(i, new THREE.Color(0x22d3ee));
+      this.inletMesh.setColorAt(i, new THREE.Color(NAVY));
     });
     this.inletMesh.renderOrder = 6; this.world.add(this.inletMesh);
     // highlight for the drain picked in the Drains tab: a flat ring plus a thin vertical beam
     this.inletRing = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(10, 1.4, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(10, 1.4, 8, 40), new THREE.MeshBasicMaterial({ color: hexNumber(NAVY), depthTest: false }));
     ring.rotation.x = Math.PI / 2;
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 60, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthTest: false }));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 60, 8), new THREE.MeshBasicMaterial({ color: hexNumber(NAVY), transparent: true, opacity: 0.55, depthTest: false }));
     beam.position.y = 30;
     this.inletRing.add(ring, beam); this.inletRing.renderOrder = 9; this.inletRing.visible = false; this.world.add(this.inletRing);
   }
@@ -481,13 +487,13 @@ export class TwinScene {
       this.rainPos.set([x, y, z, x - 1.5, y + 17, z + 1], i * 6);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(this.rainPos, 3));
-    this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xb4d4ff, transparent: true, opacity: 0, fog: false }));
+    this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x5d7590, transparent: true, opacity: 0, fog: false }));
     this.rain.visible = false; this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
 
   private buildSelection() {
     const zs = this.ds.zones.size_m;
-    this.selBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(zs, 60, zs)), new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+    this.selBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(zs, 60, zs)), new THREE.LineBasicMaterial({ color: hexNumber(NAVY) }));
     this.selBox.visible = false; this.world.add(this.selBox);
   }
 
@@ -516,9 +522,9 @@ export class TwinScene {
       if (mode !== "off") {
         const v = sample((i + 0.5) * cell, (j + 0.5) * cell);
         if (mode === "index") {
-          const [hr, hg, hb] = indexColor(v); const m = 0.74; r = r * (1 - m) + hr * m; g = g * (1 - m) + hg * m; b = b * (1 - m) + hb * m;
+          const [hr, hg, hb] = indexColor(v).map(toLinear); const m = 0.82; r = r * (1 - m) + hr * m; g = g * (1 - m) + hg * m; b = b * (1 - m) + hb * m;
         } else {
-          const m = Math.min(0.8, Math.abs(v) / 14); const [hr, hg, hb] = v >= 0 ? [0.95, 0.25, 0.2] : [0.15, 0.8, 0.7];
+          const m = Math.min(0.8, Math.abs(v) / 14); const [hr, hg, hb] = v >= 0 ? UP : DOWN;
           r = r * (1 - m) + hr * m; g = g * (1 - m) + hg * m; b = b * (1 - m) + hb * m;
         }
       }
@@ -527,15 +533,15 @@ export class TwinScene {
     (this.terrain.geometry.getAttribute("color") as THREE.BufferAttribute).needsUpdate = true;
   }
 
-  /** `likelihood` (optional): colour open drains by how likely they are to block: orange = higher, amber = medium, cyan = lower. */
+  /** `likelihood` (optional): colour open drains by how likely they are to block: orange = higher, amber = medium, navy = lower. */
   setInlets(open: boolean[], overrides: Record<string, string>, likelihood?: Level[] | null) {
     const c = new THREE.Color();
     this.ds.inlets.forEach((inl, i) => {
-      if (!open[i]) c.set(0xef4444);
-      else if (overrides[inl.id] === "cleared") c.set(0x4ade80);
-      else if (likelihood?.[i] === "high") c.set(0xf97316);
-      else if (likelihood?.[i] === "medium") c.set(0xfbbf24);
-      else c.set(0x22d3ee);
+      if (!open[i]) c.set(DRAIN.blocked);
+      else if (overrides[inl.id] === "cleared") c.set(DRAIN.cleared);
+      else if (likelihood?.[i] === "high") c.set(DRAIN_LEVEL.high);
+      else if (likelihood?.[i] === "medium") c.set(DRAIN_LEVEL.medium);
+      else c.set(NAVY);
       this.inletMesh.setColorAt(i, c);
     });
     if (this.inletMesh.instanceColor) this.inletMesh.instanceColor.needsUpdate = true;
@@ -553,14 +559,14 @@ export class TwinScene {
   setPumps(sites: { x: number; y: number }[]) {
     this.pumpGroup.clear();
     for (const s of sites) {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(7), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xfacc15, emissiveIntensity: 0.7 }));
+      const m = new THREE.Mesh(new THREE.OctahedronGeometry(7), new THREE.MeshStandardMaterial({ color: 0xe0a100, emissive: 0xe0a100, emissiveIntensity: 0.35 }));
       m.position.set(s.x, this.gz(s.x, s.y) + 14, -s.y); this.pumpGroup.add(m);
     }
   }
 
   setRainIntensity(norm: number) {
     this.rainIntensity = norm;
-    (this.rain.material as THREE.LineBasicMaterial).opacity = Math.min(0.55, 0.1 + norm * 0.5);
+    (this.rain.material as THREE.LineBasicMaterial).opacity = Math.min(0.3, 0.05 + norm * 0.3);
     this.rain.visible = this.layerRain && norm > 0.02;
     this.waterMat.uniforms.uRain.value = norm;
   }
@@ -631,7 +637,7 @@ export class TwinScene {
     if (!path || path.length < 2) return;
     const pts = path.map(([x, y]) => new THREE.Vector3(x, this.gz(x, y) + 3.5, -y));
     const curve = new THREE.CatmullRomCurve3(pts, false, "catmullrom", 0.05);
-    this.routeMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(600, pts.length * 3), 2.6, 6, false), new THREE.MeshBasicMaterial({ color: ok ? 0x4ade80 : 0xfacc15, fog: false }));
+    this.routeMesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.min(600, pts.length * 3), 2.6, 6, false), new THREE.MeshBasicMaterial({ color: ok ? hexNumber(DRAIN.cleared) : 0xe0a100, fog: false }));
     this.routeMesh.renderOrder = 8; this.world.add(this.routeMesh);
   }
 

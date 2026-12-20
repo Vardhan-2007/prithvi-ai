@@ -71,7 +71,7 @@ export function BriefSheet({ onClose }: { onClose: () => void }) {
               <tr key={it.zoneId}>
                 <td>{it.rank}</td>
                 <td><b>{it.street ?? it.zoneId}</b><br /><small>{it.zoneId} · {it.lat}, {it.lon}</small></td>
-                <td><span style={{ color: BAND_COLORS[it.band as keyof typeof BAND_COLORS] }}>{it.index}</span> · {t(`br.cert.${it.certainty}`)}</td>
+                <td><i className="swatch" style={{ background: BAND_COLORS[it.band as keyof typeof BAND_COLORS] }} /> {it.index} · {t(`br.cert.${it.certainty}`)}</td>
                 <td><ul>{it.actions.map((a, i) => <li key={i}>{actionText(a, t)}</li>)}</ul></td>
               </tr>
             ))}

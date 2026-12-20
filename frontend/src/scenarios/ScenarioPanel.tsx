@@ -48,48 +48,55 @@ export function ScenarioPanel() {
 
   return (
     <aside className="panel left">
-      <div className="panel-head"><h2>{t("sc.title")}</h2><span className="tag sim">{t("tag.simulated")}</span></div>
-      <LivePanel />
-      <div className={"chips" + (live ? " dim" : "")}>
-        {PRESETS.map((p) => (
-          <button key={p.id} className={"chip" + (isPreset(p) ? " on" : "")}
-            onClick={() => { applyScenario({ rainfallMm: p.rainfallMm, durationH: p.durationH, blockageFrac: p.blockageFrac, overrides: {}, name: t(`preset.${p.id}`) }); }}>
-            {t(`preset.${p.id}`)}
-          </button>
-        ))}
-      </div>
-      <Slider label={t("sc.rain")} value={sc.rainfallMm} min={10} max={350} step={5} unit=" mm" onChange={(v) => change({ rainfallMm: v })}
-        hint={sc.storm
-          ? t("sc.intensityStorm", { v: (sc.rainfallMm / sc.durationH).toFixed(1), peak: Math.max(...sc.storm.mm).toFixed(1), src: sc.storm.label ?? "" })
-          : t("sc.intensity", { v: (sc.rainfallMm / sc.durationH).toFixed(0) })} />
-      <Slider label={t("sc.duration")} value={sc.durationH} min={1} max={24} step={1} unit=" h" onChange={(v) => change({ durationH: v })} />
-      <Slider label={t("sc.blockage")} value={Math.round(sc.blockageFrac * 100)} min={0} max={100} step={5} unit=" %" onChange={(v) => change({ blockageFrac: v / 100 })}
-        hint={t("sc.blockedCount", { n: nBlocked, total: result.inletOpen.length })} />
-      <ConditionsBox change={change} />
-      <label className="check">
-        <input type="checkbox" checked={sc.pumps} onChange={(e) => change({ pumps: e.target.checked })} />
-        <span>{t("sc.pumps")}<small>{t("sc.pumpsHint")}</small></span>
-      </label>
-      <div className="row">
-        <button className="btn primary" onClick={() => restart()}>{t("sc.run")}</button>
-        <button className="btn" onClick={() => applyScenario({ ...DEFAULT_SCENARIO })}>{t("sc.reset")}</button>
-      </div>
-      <div className="share-row">
-        <ShareButton />
-      </div>
-      {nOverrides > 0 || sc.blockageFrac > 0 ? <button className="btn ghost" onClick={clear}>{t("sc.clear")}</button> : null}
-      <p className="hint">{t("sc.clickInlet")}</p>
-
-      <div className="panel-head"><h2>{t("layer.title")}</h2></div>
-      <div className="seg">
-        {risk.map((r) => <button key={r.id} className={layers.risk === r.id ? "on" : ""} onClick={() => setLayers({ risk: r.id })}>{t(r.k)}</button>)}
-      </div>
-      <div className="toggles">
-        {toggles.map((x) => (
-          <label key={x.k} className="toggle">
-            <input type="checkbox" checked={layers[x.k] as boolean} onChange={(e) => setLayers({ [x.k]: e.target.checked } as never)} /><span>{t(x.label)}</span>
-          </label>
-        ))}
+      <div className="step-head"><span className="step-no">1</span><h2>{t("nav.step1")}</h2><span className="tag sim">{t("tag.simulated")}</span></div>
+      <div className="panel-body">
+        <div className={"chips" + (live ? " dim" : "")}>
+          {PRESETS.map((p) => (
+            <button key={p.id} className={"chip" + (isPreset(p) ? " on" : "")} aria-pressed={isPreset(p)}
+              onClick={() => { applyScenario({ rainfallMm: p.rainfallMm, durationH: p.durationH, blockageFrac: p.blockageFrac, overrides: {}, name: t(`preset.${p.id}`) }); }}>
+              {t(`preset.${p.id}`)}
+            </button>
+          ))}
+        </div>
+        <Slider label={t("sc.rain")} value={sc.rainfallMm} min={10} max={350} step={5} unit=" mm" onChange={(v) => change({ rainfallMm: v })}
+          hint={sc.storm
+            ? t("sc.intensityStorm", { v: (sc.rainfallMm / sc.durationH).toFixed(1), peak: Math.max(...sc.storm.mm).toFixed(1), src: sc.storm.label ?? "" })
+            : t("sc.intensity", { v: (sc.rainfallMm / sc.durationH).toFixed(0) })} />
+        <Slider label={t("sc.duration")} value={sc.durationH} min={1} max={24} step={1} unit=" h" onChange={(v) => change({ durationH: v })} />
+        <Slider label={t("sc.blockage")} value={Math.round(sc.blockageFrac * 100)} min={0} max={100} step={5} unit=" %" onChange={(v) => change({ blockageFrac: v / 100 })}
+          hint={t("sc.blockedCount", { n: nBlocked, total: result.inletOpen.length })} />
+        <label className="check">
+          <input type="checkbox" checked={sc.pumps} onChange={(e) => change({ pumps: e.target.checked })} />
+          <span>{t("sc.pumps")}<small>{t("sc.pumpsHint")}</small></span>
+        </label>
+        <div className="row">
+          <button className="btn primary" onClick={() => restart()}>{t("sc.run")}</button>
+          <button className="btn" onClick={() => applyScenario({ ...DEFAULT_SCENARIO })}>{t("sc.reset")}</button>
+        </div>
+        <div className="share-row">
+          <ShareButton />
+        </div>
+        <LivePanel />
+        {/* opens by itself when wet ground or a raised sea is part of the storm, so it is never hidden */}
+        <details className="fold" open={(sc.soilWetness ?? 0) > 0 || (sc.seaLevelM ?? 0) > 0 || undefined}>
+          <summary>{t("cond.title")}</summary>
+          <ConditionsBox change={change} />
+        </details>
+        <details className="fold">
+          <summary>{t("layer.title")}</summary>
+          <div className="seg">
+            {risk.map((r) => <button key={r.id} className={layers.risk === r.id ? "on" : ""} aria-pressed={layers.risk === r.id} onClick={() => setLayers({ risk: r.id })}>{t(r.k)}</button>)}
+          </div>
+          <div className="toggles">
+            {toggles.map((x) => (
+              <label key={x.k} className="toggle">
+                <input type="checkbox" checked={layers[x.k] as boolean} onChange={(e) => setLayers({ [x.k]: e.target.checked } as never)} /><span>{t(x.label)}</span>
+              </label>
+            ))}
+          </div>
+          {nOverrides > 0 || sc.blockageFrac > 0 ? <button className="btn ghost" onClick={clear}>{t("sc.clear")}</button> : null}
+          <p className="hint">{t("sc.clickInlet")}</p>
+        </details>
       </div>
     </aside>
   );

@@ -12,3 +12,10 @@ services:
     envVars:
       - key: PRITHVI_CORS_ORIGINS
         sync: false   # you enter this in the Render dashboard, e.g. https://prithvi-ai.vercel.app
+      # optional AI draft note (docs/ai-setup.md). Leave empty to keep it switched off.
+      - key: WATSONX_API_KEY
+        sync: false
+      - key: WATSONX_PROJECT_ID
+        sync: false
+      - key: WATSONX_URL
+        sync: false

@@ -2,9 +2,15 @@
 // anyone's screen. Nothing is sent to a server. Everything read from a link is validated and clamped: a bad or
 // hand-edited link falls back to the default scenario instead of breaking the app.
 import { stepStorm } from "../../maps/twin3d/sim/storm";
+import { STRINGS } from "../../components/i18n/strings";
 import type { Dataset, InletOverride, Scenario } from "./types";
 
 const VERSION = 1;
+// Anyone can write a link, and the name is shown on screen and printed in the officer brief: keep only our own names.
+const KNOWN_NAMES = new Set([
+  "High rainfall + partial drainage blockage",
+  ...Object.entries(STRINGS).filter(([k]) => k.startsWith("preset.")).flatMap(([, v]) => [v.en, v.te]),
+]);
 const OVR: InletOverride[] = ["cleared", "blocked"];
 
 interface Packed {
@@ -40,7 +46,7 @@ export function decodeScenario(code: string, ds: Dataset): Partial<Scenario> | n
   const overrides: Record<string, InletOverride> = {};
   if (p.o && typeof p.o === "object") for (const [k, v] of Object.entries(p.o)) if (ids.has(k) && (v === 0 || v === 1)) overrides[k] = OVR[v];
   const out: Partial<Scenario> = {
-    name: typeof p.n === "string" && p.n.trim() ? p.n.slice(0, 80) : "Shared scenario",
+    name: typeof p.n === "string" && KNOWN_NAMES.has(p.n) ? p.n : "Shared scenario",
     rainfallMm: r, durationH: Math.round(d), blockageFrac: b, overrides, pumps: p.p === 1,
     soilWetness: num(p.w ?? 0, 0, 1) ?? 0, seaLevelM: num(p.s ?? 0, 0, 3) ?? 0,
   };

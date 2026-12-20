@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_HYETOGRAPH_STEPS = 168
 MAX_STEP_MM = 300.0
@@ -51,6 +51,30 @@ class ScenarioRequest(BaseModel):
     soil_wetness: float = Field(default=0.0, ge=0, le=1, description="0 dry .. 1 saturated ground (assumed runoff effect)")
     sea_level_m: float = Field(default=0.0, ge=-1, le=5, description="tide + storm surge at the coast, m above mean sea level")
     simulate: bool = Field(default=False, description="also run the reference flood solver (slow, <= 12 h)")
+
+
+class BriefingPlace(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    zone_id: str = Field(pattern=r"^zone_\d{3}$")
+    certainty: Literal["sure", "maybe"]
+    blocked_inlets: list[str] = Field(default_factory=list, max_length=3)
+    pump: Literal["placed", "consider"] | None = None
+    facility_ids: list[str] = Field(default_factory=list, max_length=5)
+    index: int = Field(ge=0, le=100)
+
+
+class BriefingRequest(BaseModel):
+    """Facts for the AI draft note. Numbers and ids only: there is deliberately no free-text field."""
+    model_config = ConfigDict(extra="forbid")
+    stage: Literal["routine", "ready", "deploy", "emergency"]
+    rain_mm: float = Field(ge=0, le=1000)
+    duration_h: float = Field(gt=0, le=168)
+    blockage_pct: int = Field(ge=0, le=100)
+    sure: int = Field(ge=0, le=1000)
+    maybe: int = Field(ge=0, le=1000)
+    drains_to_clear: int = Field(ge=0, le=500)
+    pump_jobs: int = Field(ge=0, le=500)
+    places: list[BriefingPlace] = Field(default_factory=list, max_length=5)
 
 
 class AssistantRequest(BaseModel):

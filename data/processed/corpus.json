@@ -294,7 +294,7 @@
   "publisher": "PRITHVI AI team (project documentation)",
   "url": "docs/validation.md",
   "kind": "project",
-  "text": "The Replay tab replays a past day's storm through the flood model and compares the result with waterlogging that was actually reported, such as news reports with a location. This is the project's check of accuracy against the real world, separate from its internal consistency tests."
+  "text": "How accurate is the PRITHVI AI model? It has not been shown to be accurate: validated against real floods reported in the news, it scored 0 hits. In replays of 28 June, 2 November and 3 November 2026 it matched none of the reported waterlogged streets inside the pilot (0 of 3, 0 of 4 and 0 of 4), so do not rely on it to say where water will collect. Do not trust its results as a correct or reliable prediction; it was tested only on these few news reports, and the validation page gives the details."
  },
  {
   "doc_id": "doc-validation",
@@ -303,7 +303,7 @@
   "publisher": "PRITHVI AI team (project documentation)",
   "url": "docs/validation.md",
   "kind": "project",
-  "text": "For a chosen date, PRITHVI loads two rain series: the forecast issued the day before, from the Open-Meteo Previous Runs archive (available from January 2024), and the rain that fell, from the ECMWF and ERA5 reanalysis archive. Both are model products, not rain-gauge records."
+  "text": "The Replay tab replays a past day's storm through the flood model and compares the result with waterlogging that was actually reported, such as news reports with a location. This is the project's check of accuracy against the real world, separate from its internal consistency tests."
  },
  {
   "doc_id": "doc-validation",
@@ -312,7 +312,7 @@
   "publisher": "PRITHVI AI team (project documentation)",
   "url": "docs/validation.md",
   "kind": "project",
-  "text": "A reported spot counts as a hit if a zone flagged Higher or Highest by the final score lies within 150 metres of it. Flagged zones with no report nearby are not called false alarms, because a missing news report does not mean there was no flooding."
+  "text": "For a chosen date, PRITHVI loads two rain series: the forecast issued the day before, from the Open-Meteo Previous Runs archive (available from January 2024), and the rain that fell, from the ECMWF and ERA5 reanalysis archive. Both are model products, not rain-gauge records."
  },
  {
   "doc_id": "doc-validation",
@@ -321,7 +321,16 @@
   "publisher": "PRITHVI AI team (project documentation)",
   "url": "docs/validation.md",
   "kind": "project",
-  "text": "The team chooses the event and collects the reports before looking at the model output, and reports the result whatever it shows. How accurate is PRITHVI AI? The honest answer is the hit rate from these replays. Until replays are recorded in docs/validation.md, no accuracy figure is claimed."
+  "text": "A reported spot counts as a hit if a zone flagged Higher or Highest by the final score lies within 150 metres of it. Flagged zones with no report nearby are not called false alarms, because a missing news report does not mean there was no flooding."
+ },
+ {
+  "doc_id": "doc-validation",
+  "chunk": 4,
+  "title": "How PRITHVI AI is checked against real flooding",
+  "publisher": "PRITHVI AI team (project documentation)",
+  "url": "docs/validation.md",
+  "kind": "project",
+  "text": "The team chooses the event and collects the reports before looking at the model output, and reports the result whatever it shows. The results table is in docs/validation.md."
  },
  {
   "doc_id": "11_planning_aids",
@@ -330,7 +339,7 @@
   "publisher": "unknown",
   "url": "",
   "kind": "document",
-  "text": "# Planning aids: ground and sea, sure or maybe, officer brief, what money buys, field reports"
+  "text": "# Planning aids: ground and sea, all cases or heavy case only, officer brief, what money buys, field reports"
  },
  {
   "doc_id": "11_planning_aids",
@@ -348,7 +357,7 @@
   "publisher": "unknown",
   "url": "",
   "kind": "document",
-  "text": "Sure or maybe. A zone is \"sure\" when it is flagged Higher or Highest even in a low case (less rain: the forecast's low member, or 70 percent of the rain; and half the drain blockage). It is \"maybe\" when it is flagged only in a high case (the forecast's high member or 130 percent of the rain, and 20 points more blockage). These are assumed brackets, not probabilities."
+  "text": "All cases or heavy case only (earlier called sure or maybe). A zone is marked \"all cases\" when it is flagged Higher or Highest even in a low case (less rain: the forecast's low member, or 70 percent of the rain; and half the drain blockage). It is marked \"heavy case only\" when it is flagged only in a high case (the forecast's high member or 130 percent of the rain, and 20 points more blockage). These are assumed brackets, not probabilities, and \"all cases\" does not mean the place has been proven to flood. Zones with no mapped building, road or key facility are never marked or ranked."
  },
  {
   "doc_id": "11_planning_aids",
@@ -357,7 +366,7 @@
   "publisher": "unknown",
   "url": "",
   "kind": "document",
-  "text": "Officer brief. A printable one-page list of the top six zones to inspect, in English or Telugu: nearest street, coordinates, sure or maybe, which blocked drains to clear first, where a pump helps, and which nearby facilities to check road access to. It is a planning aid, not an evacuation order or an official warning."
+  "text": "Officer brief. A printable one-page list of the top six zones to inspect, in English or Telugu: nearest street, coordinates, all cases or heavy case only, which assumed drain points to check and clear, where a pump helps, and which nearby facilities to check road access to. It is a planning aid, not an evacuation order or an official warning."
  },
  {
   "doc_id": "11_planning_aids",
@@ -411,7 +420,7 @@
   "publisher": "unknown",
   "url": "",
   "kind": "document",
-  "text": "What the forecast alert means: when the real rain forecast is switched on, a coloured alert line says how many areas need action for sure and how many maybe in the forecast window, or that nothing is flagged even in the high case."
+  "text": "What the forecast alert means: when the real rain forecast is switched on, a coloured alert line says how many areas are flagged in all cases and how many more in the heavy case in the forecast window, or that nothing is flagged even in the high case."
  },
  {
   "doc_id": "11_planning_aids",

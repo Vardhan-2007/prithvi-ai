@@ -8,7 +8,8 @@ This file says plainly what was used and how.
 | Tool | Used for |
 |---|---|
 | **Claude (Anthropic), as a coding assistant** | Drafting and reviewing code, tests and documentation; researching data sources (Open-Meteo, Copernicus, OSM) and news reports of past waterlogging; checking the deployed site in a browser. Some commits made with this help carry a `Co-Authored-By: Claude` line; others do not, so a commit without the line was not necessarily written without AI help. |
-| **No AI inside the product's results** | The flood solver, risk index, routing, sure/maybe brackets and money plan are ordinary deterministic code (formulas in `docs/methodology.md`). The in-app **assistant is not an LLM**: it is keyword (BM25) retrieval over the project's own documents with citations, and it refuses off-topic questions (`ai-engine/rag`). |
+| **IBM Granite (watsonx.ai), inside the product, optional** | One feature only: the *AI draft note* in the Control Room, which rewords the simulation's figures into a short note for ward staff. It is off unless the server has an IBM key, is labelled as AI-written, changes no score or map, and is shown only if every number in it is in the facts sent and it gives no evacuation advice (`backend/services/briefing.py`). Names and wording are **not** checked automatically. |
+| **No AI inside the product's results** | The flood solver, risk index, routing, low/high case brackets and money plan are ordinary deterministic code (formulas in `docs/methodology.md`). The in-app **assistant is not an LLM**: it is keyword (BM25) retrieval over the project's own documents with citations, and it refuses off-topic questions (`ai-engine/rag`). |
 
 ## What the team did
 

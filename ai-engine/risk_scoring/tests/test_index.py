@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from risk_scoring import BASELINE, WEIGHTS, band_of, evaluate, inlet_order, rainfall_factor
+from risk_scoring.engine import choose_pump_sites, is_place
 
 ROOT = Path(__file__).resolve().parents[3]
 DS = json.loads((ROOT / "data" / "processed" / "pilot_kakinada_01.json").read_text(encoding="utf-8"))
@@ -115,3 +116,10 @@ def test_provisional_is_unchanged_by_default():
     ds = _ds()
     r = evaluate(ds, {"rainfall_mm": 100, "duration_h": 6, "blockage_fraction": 0.25})
     assert r["stage"] == "provisional" and all(z["factors"]["water"] == 0 for z in r["zones"])
+
+
+def test_no_pump_goes_to_a_zone_with_nothing_mapped_in_it():
+    sc = scn(rainfall_mm=200, blockage_fraction=0.5)
+    empty = {z["id"] for z in DS["zones"]["zones"] if not is_place(z)}
+    assert empty
+    assert not empty & {s["zone_id"] for s in choose_pump_sites(DS, evaluate(DS, sc))}

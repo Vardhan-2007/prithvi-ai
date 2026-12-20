@@ -7,4 +7,4 @@
 5. The 3D water comes from an uncalibrated simplified solver. No accuracy is claimed.
 6. Telugu text is a first draft and needs review by a Telugu speaker. The assistant answers in English source wording.
 7. Not an alert system, not an evacuation tool, not a substitute for IMD / NDMA / local authorities.
-8. Validation so far: replaying three reported storm days gave 0 of 4 reports matched (`docs/validation.md`). Wet-ground and tide effects, sure/maybe brackets and costs are assumptions (`docs/methodology.md`).
+8. Validation so far: replaying three reported storm days gave 0 of 4 reports matched (`docs/validation.md`). Wet-ground and tide effects, low/high case brackets and costs are assumptions (`docs/methodology.md`).

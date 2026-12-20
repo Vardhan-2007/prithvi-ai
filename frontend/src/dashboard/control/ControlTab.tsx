@@ -4,6 +4,8 @@ import { tr, useT, type Lang } from "../../components/i18n/i18n";
 import { loadPref, savePref } from "../../components/prefs";
 import { BriefSheet, useBrief } from "../risk/BriefSheet";
 import { download } from "../risk/export";
+import { AiDraftCard } from "./AiDraftCard";
+import { briefingBody } from "../../scenarios/engine/aiBrief";
 import { actionText, type BriefItem } from "../../scenarios/engine/brief";
 import { nearestStreet, zoneLabel } from "../../scenarios/engine/places";
 import { max24hMm, rainClass, refNumber, stageFor, type Stage } from "../../scenarios/engine/readiness";
@@ -108,6 +110,11 @@ export function ControlTab() {
           <button className="btn primary" onClick={() => setSheet(true)}>{t("br.open")}</button>
         </div>
       </section>
+
+      <AiDraftCard settled={res.stage === "final"} body={briefingBody({
+        stage, rainMm: sc.rainfallMm, durationH: sc.durationH, blockageFrac: sc.blockageFrac,
+        sure: brief.counts.sure, maybe: brief.counts.maybe, drains: sum.drains, pumps: sum.pumps, places,
+      })} />
 
       <section className="card">
         <div className="card-kicker">{t("ct.actions")}</div>

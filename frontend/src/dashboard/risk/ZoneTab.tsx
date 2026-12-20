@@ -39,7 +39,7 @@ export function ZoneTab() {
       <section className="card">
         <div className="zone-head">
           <div><div className="card-kicker">{t("zone.title")}</div><h3>{zoneLabel(ds, z.id, t("place.near"))}</h3>{zoneLabel(ds, z.id) !== z.id ? <small className="muted">{z.id}</small> : null}</div>
-          <span className="band-pill" style={{ background: BAND_COLORS[r.band] }}>{t(`band.${r.band}`)}</span>
+          <span className="band-pill"><i className="swatch" style={{ background: BAND_COLORS[r.band] }} />{t(`band.${r.band}`)}</span>
         </div>
         <div className="big-row">
           <div><div className="big">{r.index.toFixed(1)}</div><div className="muted">{t("zone.index")}</div></div>

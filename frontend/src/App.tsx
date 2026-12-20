@@ -3,6 +3,7 @@ import { loadBaselineWater, loadDataset } from "./scenarios/engine/dataset";
 import { scenarioFromHash } from "./scenarios/engine/share";
 import { useStore } from "./store";
 import { Header } from "./components/Header";
+import { StageBar } from "./components/StageBar";
 import { ScenarioPanel } from "./scenarios/ScenarioPanel";
 import { Twin3D } from "./maps/twin3d/Twin3D";
 import { Timeline } from "./dashboard/timeline/Timeline";
@@ -34,6 +35,7 @@ export function App() {
   const ds = useStore((s) => s.ds);
   const error = useStore((s) => s.error);
   const view = useStore((s) => s.view);
+  const apiOnline = useStore((s) => s.apiOnline);
 
   useEffect(() => {
     Promise.all([loadDataset(), loadBaselineWater()]).then(([d, bw]) => {
@@ -84,6 +86,7 @@ export function App() {
       <main className="main">
         <ScenarioPanel />
         <section className="center">
+          <StageBar />
           <div className="stage">
             <ViewBoundary resetKey={view}>
               <Suspense fallback={<div className="boot"><div className="spinner" /></div>}>
@@ -95,7 +98,11 @@ export function App() {
         </section>
         <RightPanel />
       </main>
-      <div className="disclaimer">{t("disclaimer")}</div>
+      <footer className="footer">
+        <p className="disclaimer">{t("disclaimer")}</p>
+        <span title={t("api.hint")}>{apiOnline ? t("api.online") : t("api.local")}</span>
+        <span>{t("foot.data", { d: ds.meta.generated_at.slice(0, 10) })}</span>
+      </footer>
     </div>
   );
 }
