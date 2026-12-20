@@ -34,7 +34,7 @@ buildings, roads and facilities, Copernicus terrain and 56 drain points. Users s
 solver then shows water spreading hour by hour in 3D. A transparent risk index ranks 272 zones. After the run it
 switches to the simulated water. Officers get a ranked inspection list in which each zone is marked "all cases" or "heavy case only"
 across forecast uncertainty, a printable English/Telugu brief (which drains to clear, where pumps help), a
-cheapest-first "what money buys" plan, safe routes, and a cited assistant that refuses to guess. It also checks
+cheapest-first "what money buys" plan, flood-aware road routes, and a cited assistant that refuses to guess. It also checks
 itself. A Replay mode re-runs past storm days with the rain that actually fell and scores the result against news
 and field reports. It reports honestly where it misses.
 
@@ -54,7 +54,7 @@ and field reports. It reports honestly where it misses.
 | All cases / heavy case only | Each flagged zone tested against a low and a high case: "all cases" zones stay flagged even with less rain and fewer blocked drains |
 | Officer brief | One-page printable brief in English or Telugu, or copied as text for WhatsApp |
 | What money buys | Cheapest-first plan of drain clearing and pumps, with editable costs, as a chart; one click applies it |
-| Routes | Safest road route between facilities in dry and flooded conditions |
+| Routes | Shortest road route between two facilities, dry and flooded (roads with simulated deep water are left out); not a certified safe route |
 | Replay and validation | Any past day since 2024 replayed with the forecast issued the day before or the rain that fell, scored against news reports (19 collected, 7 inside the pilot) and field reports |
 | Field reports | Log waterlogging seen on the ground; counted in the Replay check; exported for review |
 | Assistant | Answers from the project's own documents with citations, in the browser or through the API; refuses off-topic and personal-safety questions |
