@@ -46,8 +46,8 @@ assumption, it never claims to be a forecast, and it gets better as field report
 This runs in a browser with open data and is meant for a ward office. With a survey, the same app could load better inputs.
 
 **What did AI do?** A coding assistant (Claude) helped write and review code, tests and docs, disclosed in
-`AI_DISCLOSURE.md` and in the commit messages. We chose and reviewed everything, ran the tests, and can explain every
-part: that is what this sheet is for.
+`AI_DISCLOSURE.md`. Some commit messages also name it, but not all. We chose and reviewed everything, ran the tests,
+and can explain every part: that is what this sheet is for.
 
 **What happens if the API is down?** The app runs fully in the browser; the API only adds the server engine and the
 assistant through it. The header shows "Local engine".

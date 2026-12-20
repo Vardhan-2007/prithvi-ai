@@ -7,7 +7,7 @@ This file says plainly what was used and how.
 
 | Tool | Used for |
 |---|---|
-| **Claude (Anthropic), as a coding assistant** | Drafting and reviewing code, tests and documentation; researching data sources (Open-Meteo, Copernicus, OSM) and news reports of past waterlogging; checking the deployed site in a browser. Commits with this help carry a `Co-Authored-By: Claude` line, so they are visible in the history. |
+| **Claude (Anthropic), as a coding assistant** | Drafting and reviewing code, tests and documentation; researching data sources (Open-Meteo, Copernicus, OSM) and news reports of past waterlogging; checking the deployed site in a browser. Some commits made with this help carry a `Co-Authored-By: Claude` line; others do not, so a commit without the line was not necessarily written without AI help. |
 | **No AI inside the product's results** | The flood solver, risk index, routing, sure/maybe brackets and money plan are ordinary deterministic code (formulas in `docs/methodology.md`). The in-app **assistant is not an LLM**: it is keyword (BM25) retrieval over the project's own documents with citations, and it refuses off-topic questions (`ai-engine/rag`). |
 
 ## What the team did
