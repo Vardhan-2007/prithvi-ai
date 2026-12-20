@@ -4,7 +4,7 @@
 
 ### Neighbourhood Risk Digital Twin
 
-A real-time **3D flood-scenario twin** of a city neighbourhood: change the rain and the drains, watch the water move through real streets, and see *why* each area scores the way it does.
+An interactive **3D flood-scenario twin** of a city neighbourhood: change the rain and the drains, watch the water move through real streets, and see *why* each area scores the way it does.
 
 ![Status](https://img.shields.io/badge/status-experimental%20prototype-orange)
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=white)
@@ -41,7 +41,8 @@ Built for **HackWithAditya 2026** — theme *Smart Infrastructure & Water*.
 
 | | |
 |---|---|
-| **Real-time 3D simulation** | Rain falls, water flows downhill around real building footprints, pools in low ground and drains through (proxy) storm-drain inlets. Play, pause and scrub the timeline; buildings and roads turn amber/red as water reaches them. |
+| **Home page** | Opens with the problem as one question, the three decisions the tool helps with, a map of the pilot drawn from the dataset, past flood days from news reports and the four steps. A bar above the working screen says how ready to be and where to start. *How to use* gives eight numbered steps in English or Telugu. |
+| **Interactive 3D simulation** | Rain falls, water flows downhill around real building footprints, pools in low ground and drains through (proxy) storm-drain inlets. Play, pause and scrub the timeline; buildings and roads turn amber/red as water reaches them. |
 | **Live mode** | Drive the scenario from the real hourly rain forecast for the next 24–72 h (ECMWF ensemble via Open-Meteo), shown as a range with low / likely / high cases. A forecast-driven planning scenario, labelled as not an official warning. Falls back to a direct browser call or a cached copy if the API is asleep. |
 | **Storm replay** | Pick a past day: run the flood model on the forecast issued the day before and on the rain that fell, then check the result against reported waterlogging (hit rate, misses, sources). Protocol in [`docs/validation.md`](docs/validation.md). |
 | **Ground and sea** | Wet ground (more runoff) and a high tide or storm surge (drains back up) change both the flood run and the index. Live mode and Replay fill them from Open-Meteo (soil moisture, tide level); surge is added by hand. Assumed effects, documented in [`docs/methodology.md`](docs/methodology.md). |
@@ -212,7 +213,7 @@ prithvi-ai/
 ## Development
 
 ```bash
-make test                 # 132 Python tests + 153 web tests + typecheck
+make test                 # 132 Python tests + 157 web tests + typecheck
 python3 -m pytest -q      # Python only (risk index, parity with TypeScript, solver, RAG, API)
 cd frontend && npm test   # solver tests (mass conservation, determinism, monotonicity)
 make data                 # re-download OSM + DEM and rebuild data/processed (cached in data/raw)

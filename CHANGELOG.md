@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (20 December 2026): screen redesign
+- A Home page states the problem and draws the pilot area from the dataset; a shared scenario link skips it.
+- A bar above the working screen gives the readiness stage, the number of places and where to start; squares on the same street are folded into one name.
+- The 3D view shows street names, numbered pins on the places to check first and the mapped canals and ponds, with greener ground.
+- Scenario presets are cards showing rain, duration and blockage; *Heavy + 25% blocked* is now *Heavy rain*.
+- A zone with nothing named within 150 m is described as near a street up to 300 m away.
+- *How to use*: eight steps in English or Telugu.
+
 ### Changed (20 December 2026): after a strict review
 - Zones with no mapped building, road or key facility are no longer ranked, listed for action, given a pump or counted by the money plan.
 - "Sure" and "maybe" are now "all cases" and "heavy case only": they compare scenarios and are not a claim of accuracy.

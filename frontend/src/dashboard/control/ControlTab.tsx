@@ -7,7 +7,7 @@ import { download } from "../risk/export";
 import { AiDraftCard } from "./AiDraftCard";
 import { briefingBody } from "../../scenarios/engine/aiBrief";
 import { actionText, type BriefItem } from "../../scenarios/engine/brief";
-import { nearestStreet, zoneLabel } from "../../scenarios/engine/places";
+import { nearestStreet, placeLabel } from "../../scenarios/engine/places";
 import { max24hMm, rainClass, refNumber, stageFor, type Stage } from "../../scenarios/engine/readiness";
 import {
   STATUSES, actionPlaces, buildTasks, loadTaskStates, saveTaskStates, taskSummary, tasksCsv, updateTask,
@@ -53,7 +53,7 @@ export function ControlTab() {
   const sc = res.scenario;
   const mm = max24hMm(sc), cls = rainClass(mm), stage: Stage = stageFor(cls, brief.counts.sure);
   const sum = taskSummary(tasks, states);
-  const label = (p: BriefItem) => zoneLabel(ds, p.zoneId, t("place.near"));
+  const label = (p: BriefItem) => placeLabel(ds, p.zoneId, t("place.near"));
 
   const change = (ids: string[], patch: { status?: Status; owner?: string }) => {
     const now = new Date().toISOString();

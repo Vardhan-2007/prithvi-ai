@@ -34,7 +34,7 @@ buildings, roads and facilities, Copernicus terrain and 56 drain points. Users s
 solver then shows water spreading hour by hour in 3D. A transparent risk index ranks 272 zones. After the run it
 switches to the simulated water. Officers get a ranked inspection list in which each zone is marked "all cases" or "heavy case only"
 across forecast uncertainty, a printable English/Telugu brief (which drains to clear, where pumps help), a
-cheapest-first "what money buys" plan, safe routes, and a cited assistant that refuses to guess. Uniquely, it checks
+cheapest-first "what money buys" plan, safe routes, and a cited assistant that refuses to guess. It also checks
 itself. A Replay mode re-runs past storm days with the rain that actually fell and scores the result against news
 and field reports. It reports honestly where it misses.
 
@@ -55,12 +55,12 @@ and field reports. It reports honestly where it misses.
 | Officer brief | One-page printable brief in English or Telugu, or copied as text for WhatsApp |
 | What money buys | Cheapest-first plan of drain clearing and pumps, with editable costs, as a chart; one click applies it |
 | Routes | Safest road route between facilities in dry and flooded conditions |
-| Replay and validation | Any past day since 2024 replayed with the forecast issued the day before or the rain that fell, scored against 19 news reports and field reports |
+| Replay and validation | Any past day since 2024 replayed with the forecast issued the day before or the rain that fell, scored against news reports (19 collected, 7 inside the pilot) and field reports |
 | Field reports | Log waterlogging seen on the ground; counted in the Replay check; exported for review |
 | Assistant | Answers from the project's own documents with citations, in the browser or through the API; refuses off-topic and personal-safety questions |
 | Control Room | Readiness stage, action list with teams and ticks, Excel download, draft alert in CAP format, emergency numbers |
-| Usability | English / Telugu, light or dark view, larger text, 1-minute guided demo, shareable scenario links, works on phones |
-| Quality | 132 Python + 153 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
+| Usability | Home page that states the problem and draws the area from map data, a one-line answer bar, step-by-step *How to use*, English / Telugu, light or dark view, larger text, 1-minute guided demo, shareable scenario links, works on phones |
+| Quality | 132 Python + 157 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
 
 ### Limitations (stated in the app as well)
 

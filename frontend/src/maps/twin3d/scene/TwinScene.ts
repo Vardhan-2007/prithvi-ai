@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CSS2DRenderer, CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
+import { mainStreets } from "../../../scenarios/engine/streets";
 import type { Level } from "../../../scenarios/engine/drains";
 import type { Dataset, ScenarioResult, Zone } from "../../../scenarios/engine/types";
 import { demAt, demRange } from "../../../scenarios/engine/dataset";
@@ -18,7 +19,17 @@ export const VERT_EXAGGERATION = 3; // applied to terrain relief only - building
 const EX = VERT_EXAGGERATION;
 const FAC_COLORS: Record<string, number> = { health: hexNumber(FACILITY.health), emergency: hexNumber(FACILITY.emergency), shelter: hexNumber(FACILITY.shelter), other: hexNumber(FACILITY.other) };
 const WALL_PALETTE: [number, number, number][] = [[0.94, 0.93, 0.9], [0.9, 0.91, 0.92], [0.95, 0.91, 0.85], [0.89, 0.91, 0.87], [0.92, 0.88, 0.85], [0.93, 0.93, 0.93]];
-const ROOF_PALETTE: [number, number, number][] = [[0.2, 0.22, 0.26], [0.42, 0.17, 0.11], [0.13, 0.16, 0.21], [0.3, 0.28, 0.25], [0.5, 0.24, 0.15]];
+const ROOF_PALETTE: [number, number, number][] = [[0.55, 0.53, 0.48], [0.46, 0.15, 0.08], [0.2, 0.25, 0.3], [0.68, 0.66, 0.59], [0.55, 0.24, 0.13]];
+const HOME_VIEW = { th: 0.2, ph: 0.8, r: 1640 };
+
+function inRing(x: number, y: number, ring: [number, number][]) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
 const ROAD_RANK: Record<string, number> = { primary: 0.17, secondary: 0.16, tertiary: 0.15, unclassified: 0.14, residential: 0.13, service: 0.12, living_street: 0.12 };
 const MIN_DIST = 50, MAX_DIST = 3600, MAX_POLAR = 1.5, MIN_POLAR = 0.06;
 
@@ -141,6 +152,8 @@ export class TwinScene {
   private inletRing!: THREE.Group;
   private trees = new THREE.Group();
   private facGroup = new THREE.Group();
+  private names = new THREE.Group();   // street names and the numbered pins of the places to check first
+  private marks = new THREE.Group();
   private pumpGroup = new THREE.Group();
   private rain!: THREE.LineSegments; private rainPos!: Float32Array; private rainIntensity = 0;
   private selBox!: THREE.LineSegments;
@@ -190,11 +203,12 @@ export class TwinScene {
     c.minDistance = MIN_DIST; c.maxDistance = MAX_DIST; c.minPolarAngle = MIN_POLAR; c.maxPolarAngle = MAX_POLAR;
     c.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
     c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-    this.setViewNow({ th: 0.26, ph: 1.0, r: 1850, tg: new THREE.Vector3(this.W / 2 + 120, 20, -this.H / 2) });
+    this.setViewNow(this.homeView());
 
     this.buildTerrain(); this.buildSkirt(); this.buildBuildings(); this.buildRoads(); this.buildTrees(); this.buildWater();
-    this.buildInlets(); this.buildFacilities(); this.buildRain(); this.buildSelection();
-    this.world.add(this.facGroup, this.pumpGroup);
+    this.buildInlets(); this.buildFacilities(); this.buildRain(); this.buildSelection(); this.buildStreetNames();
+    this.names.add(this.marks);
+    this.world.add(this.facGroup, this.pumpGroup, this.names);
 
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", this.onDown); el.addEventListener("pointerup", this.onUp); el.addEventListener("pointermove", this.onMove);
@@ -241,8 +255,9 @@ export class TwinScene {
       pos[k * 3] = (i + 0.5) * cell; pos[k * 3 + 1] = z * EX; pos[k * 3 + 2] = -(j + 0.5) * cell;
       uv[k * 2] = ((i + 0.5) * cell) / 46; uv[k * 2 + 1] = ((j + 0.5) * cell) / 46;
       const t = (z - lo) / (hi - lo + 1e-6), v = (rnd(k) - 0.5) * 0.05;
-      // pale ground like a paper map: slightly darker in the low parts, lighter on the high parts
-      this.baseColors.set([0.58 + 0.14 * t + v * 0.5, 0.57 + 0.13 * t + v * 0.5, 0.49 + 0.12 * t + v * 0.3], k * 3);
+      // map-like ground: a little greener in the low parts, sandier on the high parts, blue where OSM maps water
+      const wet = this.ds.water.some((w) => inRing((i + 0.5) * cell, (j + 0.5) * cell, w.ring));
+      this.baseColors.set(wet ? [0.13, 0.3, 0.34] : [0.4 + 0.24 * t + v * 0.5, 0.47 + 0.17 * t + v * 0.5, 0.3 + 0.17 * t + v * 0.3], k * 3);
     }
     this.terrainColors.set(this.baseColors);
     const idx: number[] = [];
@@ -280,10 +295,8 @@ export class TwinScene {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(edge.flatMap(mk)), 3)); g.computeVertexNormals();
     this.world.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9a9a93, roughness: 1, side: THREE.DoubleSide })));
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(this.W * 4, this.H * 4), new THREE.MeshStandardMaterial({ color: 0xd9dcde, roughness: 1 }));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(this.W * 4, this.H * 4), new THREE.MeshStandardMaterial({ color: 0xcfd4cc, roughness: 1 }));
     plate.rotation.x = -Math.PI / 2; plate.position.set(this.W / 2, base - 0.2, -this.H / 2); plate.receiveShadow = true; this.world.add(plate);
-    const grid = new THREE.GridHelper(Math.max(this.W, this.H) * 2.4, 48, 0xb7bdc2, 0xc6cbcf);
-    grid.position.set(this.W / 2, base, -this.H / 2); this.world.add(grid);
   }
 
   private buildBuildings() {
@@ -406,11 +419,12 @@ export class TwinScene {
     const near = (arr: number[], i: number, j: number) => { for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < ny && arr[b * nx + a]) return true; } return false; };
     for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
       const k = j * nx + i;
-      if (bm[k] || rm[k] || near(rm, i, j) || rnd(k * 3 + 1) > 0.085) continue;
+      if (bm[k] || rm[k] || near(rm, i, j) || rnd(k * 3 + 1) > 0.15) continue;
+      if (this.ds.water.some((w) => inRing((i + 0.5) * this.cell, (j + 0.5) * this.cell, w.ring))) continue;
       const x = (i + 0.2 + rnd(k + 5) * 0.6) * this.cell, y = (j + 0.2 + rnd(k + 9) * 0.6) * this.cell;
       spots.push([x, y, 2.3 + rnd(k + 2) * 2.0, rnd(k + 4)]);
     }
-    const n = Math.min(spots.length, 900);
+    const n = Math.min(spots.length, 1600);
     const canopy = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9 }), n);
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.35, 1, 6), new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }), n);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
@@ -502,6 +516,7 @@ export class TwinScene {
     this.walls.visible = l.buildings; this.roofs.visible = l.buildings;
     for (const r of this.roadSets) r.mesh.visible = l.roads; this.walkMesh.visible = l.roads;
     this.inletMesh.visible = l.drains; this.facGroup.visible = l.facilities; this.water.visible = l.water; this.pumpGroup.visible = l.pumps;
+    this.names.visible = l.names;
     this.trees.visible = l.trees;
     this.layerRain = l.rain; this.rain.visible = l.rain && this.rainIntensity > 0.02;
   }
@@ -562,6 +577,36 @@ export class TwinScene {
       const m = new THREE.Mesh(new THREE.OctahedronGeometry(7), new THREE.MeshStandardMaterial({ color: 0xe0a100, emissive: 0xe0a100, emissiveIntensity: 0.35 }));
       m.position.set(s.x, this.gz(s.x, s.y) + 14, -s.y); this.pumpGroup.add(m);
     }
+  }
+
+  private label(className: string, x: number, y: number, lift: number) {
+    const el = document.createElement("div"); el.className = className;
+    const o = new CSS2DObject(el); o.position.set(x, this.gz(x, y) + lift, -y);
+    return { el, o };
+  }
+
+  private buildStreetNames() {
+    for (const st of mainStreets(this.ds, 6, 220)) {
+      const { el, o } = this.label("street-name", st.x, st.y, 6); el.textContent = st.name; this.names.add(o);
+    }
+  }
+
+  /** numbered pins over the places to check first; pressing one opens that place */
+  setMarks(list: { id: string; x: number; y: number; label: string }[]) {
+    for (const o of [...this.marks.children]) {
+      o.removeFromParent();   // removing a CSS2DObject also removes its element
+      if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    }
+    list.forEach((p, i) => {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(44, 3.5, 8, 48), new THREE.MeshBasicMaterial({ color: 0xe8731c, fog: false }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(p.x, this.gz(p.x, p.y) + 5, -p.y); this.marks.add(ring);
+      const { el, o } = this.label("place-pin", p.x, p.y, 46 + (list.length - 1 - i) * 48);   // stepped, so near neighbours do not cover each other
+      o.renderOrder = list.length - i;
+      const b = document.createElement("button"), n = document.createElement("i"), name = document.createElement("span");
+      n.textContent = String(i + 1); name.textContent = p.label;
+      b.append(n, name); b.addEventListener("click", () => this.cb.onZone(p.id));
+      el.append(b); this.marks.add(o);
+    });
   }
 
   setRainIntensity(norm: number) {
@@ -673,6 +718,15 @@ export class TwinScene {
   /** where the camera is heading (so repeated/held clicks accumulate instead of cancelling each other) */
   private goal(): View { return this.tw ? this.tw.to : this.cur(); }
 
+  /** a little east and south of centre, so the flagged places clear the compass and the whole area fits */
+  private homeTarget() { return new THREE.Vector3(this.W / 2 + 250, 20, -this.H / 2 + 150); }
+  /** the opening view; a tall narrow screen (a phone) stands further back and looks at the middle */
+  private homeView(): View {
+    const narrow = this.container.clientWidth < this.container.clientHeight;
+    const tg = narrow ? new THREE.Vector3(this.W / 2 + 120, 20, -this.H / 2) : this.homeTarget();
+    return { ...HOME_VIEW, r: narrow ? 2400 : HOME_VIEW.r, tg };
+  }
+
   nav: NavApi = {
     zoomIn: () => this.animateTo({ r: this.goal().r * 0.78 }, 180),
     zoomOut: () => this.animateTo({ r: this.goal().r * 1.28 }, 180),
@@ -685,9 +739,9 @@ export class TwinScene {
   };
 
   resetView(mode: "persp" | "top") {
-    const tg = new THREE.Vector3(this.W / 2 + 120, 20, -this.H / 2);
+    const tg = this.homeTarget();
     if (mode === "top") this.animateTo({ tg, th: 0, ph: MIN_POLAR, r: 2300 }, 700);
-    else this.animateTo({ tg, th: 0.26, ph: 1.0, r: 1850 }, 700);
+    else this.animateTo(this.homeView(), 700);
   }
   setAutoRotate(b: boolean) { this.controls.autoRotate = b; this.controls.autoRotateSpeed = 0.5; }
 

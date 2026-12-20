@@ -4,6 +4,7 @@ import { useT } from "../components/i18n/i18n";
 import { LivePanel } from "./LivePanel";
 import { ConditionsBox } from "./ConditionsBox";
 import { ShareButton } from "./ShareButton";
+import { Icon } from "../components/Icons";
 
 function Slider({ label, value, min, max, step, unit, onChange, hint }: {
   label: string; value: number; min: number; max: number; step: number; unit: string; hint?: string; onChange: (v: number) => void;
@@ -43,7 +44,7 @@ export function ScenarioPanel() {
   const risk: { id: RiskLayer; k: string }[] = [{ id: "off", k: "layer.riskOff" }, { id: "index", k: "layer.riskIndex" }, { id: "delta", k: "layer.riskDelta" }];
   const toggles: { k: keyof typeof layers; label: string }[] = [
     { k: "water", label: "layer.water" }, { k: "peak", label: "layer.peak" }, { k: "buildings", label: "layer.buildings" }, { k: "roads", label: "layer.roads" },
-    { k: "drains", label: "layer.drains" }, { k: "trees", label: "layer.trees" }, { k: "facilities", label: "layer.facilities" }, { k: "pumps", label: "layer.pumps" }, { k: "rain", label: "layer.rain" },
+    { k: "drains", label: "layer.drains" }, { k: "trees", label: "layer.trees" }, { k: "facilities", label: "layer.facilities" }, { k: "pumps", label: "layer.pumps" }, { k: "rain", label: "layer.rain" }, { k: "names", label: "layer.names" },
   ];
 
   return (
@@ -51,10 +52,13 @@ export function ScenarioPanel() {
       <div className="step-head"><span className="step-no">1</span><h2>{t("nav.step1")}</h2><span className="tag sim">{t("tag.simulated")}</span></div>
       <div className="panel-body">
         <div className={"chips" + (live ? " dim" : "")}>
-          {PRESETS.map((p) => (
+          {PRESETS.map((p, n) => (
             <button key={p.id} className={"chip" + (isPreset(p) ? " on" : "")} aria-pressed={isPreset(p)}
               onClick={() => { applyScenario({ rainfallMm: p.rainfallMm, durationH: p.durationH, blockageFrac: p.blockageFrac, overrides: {}, name: t(`preset.${p.id}`) }); }}>
-              {t(`preset.${p.id}`)}
+              <span className="chip-drops" aria-hidden>{Array.from({ length: n + 1 }, (_, i) => <Icon key={i} name="drop" size={12} />)}</span>
+              <b>{t(`preset.${p.id}`)}</b>
+              <small>{t("preset.sub", { mm: p.rainfallMm, h: p.durationH })}</small>
+              <small>{p.blockageFrac ? t("preset.blocked", { b: Math.round(p.blockageFrac * 100) }) : t("preset.clear")}</small>
             </button>
           ))}
         </div>

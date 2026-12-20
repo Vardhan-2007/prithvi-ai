@@ -31,7 +31,7 @@ tide and wet ground included for a coastal town. (3) It measures itself (Replay)
 | What money buys? | Greedy plan: at each step, add the action (clear one drain, or the pumps) that removes the most risk per rupee. Costs are editable placeholders. | `frontend/src/scenarios/engine/budget.ts` |
 | Is the assistant ChatGPT? | No. It is BM25 keyword search over our own documents, with citations. It refuses if fewer than half the question's words match, and it refuses personal-safety questions. | `ai-engine/rag/` |
 | What makes it fit for a government office? | A readiness stage with its rule shown, jobs with a team, a name and a status, a signable brief with a reference number, and a draft alert in CAP format. It never issues warnings. | *Control Room* tab, `docs/government-roadmap.md` |
-| How do you test? | `make test`: 132 Python + 153 browser tests, including the parity tests, mass balance (water in = water stored + drained + out), and API validation. | `Makefile` |
+| How do you test? | `make test`: 132 Python + 157 browser tests, including the parity tests, mass balance (water in = water stored + drained + out), and API validation. | `Makefile` |
 
 ## 3. Hard questions (answer honestly)
 

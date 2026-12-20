@@ -15,7 +15,7 @@ export type MainView = "3d" | "map" | "compare";
 export type RiskLayer = "off" | "index" | "delta";
 
 export interface Layers {
-  risk: RiskLayer; peak: boolean; trees: boolean; buildings: boolean; roads: boolean; drains: boolean; facilities: boolean; water: boolean; rain: boolean; pumps: boolean;
+  risk: RiskLayer; peak: boolean; trees: boolean; buildings: boolean; roads: boolean; drains: boolean; facilities: boolean; water: boolean; rain: boolean; pumps: boolean; names: boolean;
   drainRisk: boolean;   // colour drains by how likely they are to block (set while the Drains tab is open)
 }
 
@@ -53,6 +53,13 @@ export interface ConditionsState {
 interface State {
   ds: Dataset | null;
   error: string | null;
+  page: "home" | "app";          // the home page states the problem; "app" is the working screen
+  howTo: boolean;
+  demo: boolean;
+  enterApp(): void;
+  goHome(): void;
+  setHowTo(b: boolean): void;
+  setDemo(b: boolean): void;
   lang: Lang;
   scenario: Scenario;
   baseline: Result | null;          // the baseline at the same stage as `result` (provisional or final)
@@ -104,11 +111,20 @@ let pendingRun = -1;    // sim run whose finish should finalize the score
 let finalizedRun = -1;
 
 export const useStore = create<State>((set, get) => ({
-  ds: null, error: null, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null,
+  ds: null, error: null, page: "home", howTo: false, demo: false, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null,
   selectedZoneId: null, selectedInletId: null, tab: "control", view: "3d",
-  layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, drainRisk: false },
+  layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, names: true, drainRisk: false },
   playing: true, speed: 600, routeFrom: null, routeTo: null, routeThreshold: 0.25, apiOnline: null, simRunKey: 0, live: null,
   setLive: (live) => set({ live }),
+  /** leave the home page; the water starts again from dry ground so it can be watched rising */
+  enterApp() {
+    if (get().page === "app") return;
+    set({ page: "app" });
+    seek(0); get().setPlaying(true);
+  },
+  goHome: () => set({ page: "home", demo: false }),
+  setHowTo: (howTo) => set({ howTo }),
+  setDemo: (demo) => set({ demo }),
   liveMode: { on: false, hours: 24, status: "idle", forecast: null, caseKey: "likely", error: null },
   conditions: { status: "idle", date: null, data: null },
 

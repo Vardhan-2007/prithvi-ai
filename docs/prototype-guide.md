@@ -18,14 +18,21 @@ Values below were read from the code (`frontend/src/…`, `ai-engine/…`, `gis-
 | Facilities | 14 health (hospitals, clinics), 2 emergency (fire, police), 7 shelter candidates (school, town hall, places of worship) |
 | Terrain | Copernicus GLO-90 (~90 m), 21 × 21 samples → smoothed → 12.5 m grid; range 1.63–8.75 m |
 | Drain inlets | 56 **proxy** points (no real drainage data) |
-| Tests | 132 Python + 153 web = 285 |
+| Tests | 132 Python + 157 web = 289 |
 
 ---
 
 ## 1. Screen layout
 
+**Home page** (opens first; a shared scenario link skips it). The problem as one question, the three things the tool answers (which drains to clear, where to put pumps, which streets to check), a map of the pilot drawn from the dataset with the flagged squares and numbered first places, two past storm days from news reports, and the four steps from rain to action. Code: `components/Welcome.tsx`, `components/AreaMap.tsx`.
+
+**Answer bar** (above the working screen). Readiness stage, the storm in one line, how many places need attention and up to three names to start with; squares on the same street are folded into one name. Pressing a name opens that place. Code: `dashboard/AnswerBar.tsx`.
+
+**How to use** (header). Eight numbered steps, in English or Telugu. Code: `components/HowTo.tsx`.
+
 ```
-┌ Header: brand · [Simulated · not a forecast] [1-minute demo] [A− A+ Dark] [English | తెలుగు] ──────────────┐
+┌ Header: brand · Home · Control Room · How to use · [Simulated · not a forecast] [1-minute demo] [A− A+ Dark] [English | తెలుగు] ┐
+├ Answer bar: stage · storm · "N places need attention. Start here: 1 · 2 · 3" · Action list ─────────────────┤
 │ 1 Choose the storm   │ 2 See where water goes: [3D | 2D Map | Compare]  storm  T+hh:mm │ 3 Decide and act   │
 │ presets, 3 sliders,  │ Stage (3D twin / 2D map / Compare)                              │ Control Room ·     │
 │ Run · Reset          │ legend, compass pad, camera buttons                             │ Areas · Drains ·   │
@@ -46,7 +53,7 @@ Values below were read from the code (`frontend/src/…`, `ai-engine/…`, `gis-
 
 | Control | Range / values | Default | What it does |
 |---|---|---|---|
-| **Presets** (4 chips) | *Light rain* 40 mm/6 h/0 % · *Heavy + 25 % blocked* 100 mm/6 h/25 % · *Very heavy* 180 mm/6 h/40 % · *Extreme burst* 300 mm/4 h/60 % | *Heavy + 25 %* (loaded at start) | Sets rainfall, duration, blockage, clears manual inlet overrides and **restarts the simulation immediately** |
+| **Presets** (4 chips) | *Light rain* 40 mm/6 h/0 % · *Heavy rain* 100 mm/6 h/25 % · *Very heavy* 180 mm/6 h/40 % · *Extreme burst* 300 mm/4 h/60 % | *Heavy rain* (loaded at start) | Sets rainfall, duration, blockage, clears manual inlet overrides and **restarts the simulation immediately** |
 | **Rainfall (total)** | 10–350 mm, step 5 | 100 | Total depth of the storm. Shows implied average intensity (mm ÷ h) — "user-defined, not a forecast" |
 | **Duration** | 1–24 h, step 1 | 6 | Length of the rain |
 | **Drainage blockage** | 0–100 %, step 5 | 25 | Share of the 56 proxy inlets treated as unavailable. Shows "n of 56 proxy inlets unavailable" |
@@ -69,7 +76,7 @@ Slider behaviour: the **risk index updates instantly** while you drag; the **3D 
 | **Show peak depth** | Water shows the *peak depth so far* instead of the depth right now |
 | **Buildings**, **Roads** | Visibility |
 | **Drain inlets (proxy)** | Navy = open, red = blocked, green = manually cleared |
-| **Trees (decor, not data)** | ≤ 900 decorative trees on open ground — there is no tree dataset |
+| **Trees (decor, not data)** | ≤ 1,600 decorative trees on open ground — there is no tree dataset |
 | **Critical facilities** | Pins: red = health, amber = emergency, green = shelter candidate, grey = other |
 | **Pumps** | Yellow spinning markers |
 | **Rain** | Rain streaks (3200 lines; opacity and speed follow the current rain rate) |
@@ -85,6 +92,8 @@ Slider behaviour: the **risk index updates instantly** while you drag; the **3D 
 * **Water:** shaded surface whose colour encodes depth, with flow-aligned ripples, rain rings and shore foam. Legend: four classes, *≤0.3 · 0.3–0.6 · 0.6–1.0 · >1.0 m* (light → dark blue, `components/palette.ts`). Water below 4 mm is not drawn.
 * **Colour feedback on assets** (refreshed ~5×/s): a building turns **amber at ≥ 0.15 m** and **red at ≥ 0.5 m** of water in the 3 × 3 cells around it; a road section turns **amber at ≥ 0.10 m** and **red at ≥ the Routes threshold** (default 0.25 m).
 * **Depth pins:** up to 3 labels ("0.7 m") on the deepest cells above 0.3 m, ≥ 160 m apart, refreshed ~2×/s.
+* **Street names** on up to six of the longest named streets, and **numbered pins** with an orange ring on up to three places to check first (press a pin to open it). Toggle: *Layers → Street names and pins*.
+* **Ground colour** follows height (greener low, sandier high); cells inside OSM-mapped canals and ponds are coloured blue-grey. That is mapped standing water, not flood water.
 * **Selection box** around the clicked zone; **tooltips** on hover (zone: index/band/Δ; facility: name/type; inlet: open/blocked).
 
 ### Camera & compass (`shared nav pad` = `components/NavPad.tsx`)

@@ -13,6 +13,8 @@ import { advance, depthAtPlayhead, statsAtPlayhead } from "./maps/twin3d/sim/sim
 import { computeLive } from "./maps/twin3d/sim/liveStats";
 import { api } from "./components/api/client";
 import { useT } from "./components/i18n/i18n";
+import { Welcome } from "./components/Welcome";
+import { AnswerBar } from "./dashboard/AnswerBar";
 
 // The 2D map is the only code that needs maplibre-gl (a large library), and the app opens on the 3D view, so the map
 // loads on demand. Once the app is up it is fetched quietly in the background, so switching views is still instant.
@@ -36,12 +38,13 @@ export function App() {
   const error = useStore((s) => s.error);
   const view = useStore((s) => s.view);
   const apiOnline = useStore((s) => s.apiOnline);
+  const page = useStore((s) => s.page);
 
   useEffect(() => {
     Promise.all([loadDataset(), loadBaselineWater()]).then(([d, bw]) => {
       useStore.getState().init(d, bw);
       const shared = scenarioFromHash(window.location.hash, d);   // a shared link opens its scenario
-      if (shared) useStore.getState().applyScenario(shared);
+      if (shared) { useStore.getState().enterApp(); useStore.getState().applyScenario(shared); }
     }).catch((e) => useStore.setState({ error: String(e.message ?? e) }));
     api.health().then(() => useStore.getState().setApiOnline(true)).catch(() => useStore.getState().setApiOnline(false));
   }, []);
@@ -80,24 +83,29 @@ export function App() {
   if (error) return <div className="boot error"><h2>PRITHVI AI</h2><p>{error}</p></div>;
   if (!ds) return <div className="boot"><div className="spinner" /><p>{t("app.loading")}</p></div>;
   return (
-    <div className="app">
+    <div className={`app on-${page}`}>
       <button className="skip" onClick={() => document.getElementById("results")?.focus()}>{t("a11y.skip")}</button>
       <Header />
-      <main className="main">
-        <ScenarioPanel />
-        <section className="center">
-          <StageBar />
-          <div className="stage">
-            <ViewBoundary resetKey={view}>
-              <Suspense fallback={<div className="boot"><div className="spinner" /></div>}>
-                {view === "3d" ? <Twin3D /> : view === "map" ? <MapView /> : <CompareView />}
-              </Suspense>
-            </ViewBoundary>
-          </div>
-          <Timeline />
-        </section>
-        <RightPanel />
-      </main>
+      {page === "home" ? <Welcome /> : (
+        <>
+          <AnswerBar />
+          <main className="main">
+            <ScenarioPanel />
+            <section className="center">
+              <StageBar />
+              <div className="stage">
+                <ViewBoundary resetKey={view}>
+                  <Suspense fallback={<div className="boot"><div className="spinner" /></div>}>
+                    {view === "3d" ? <Twin3D /> : view === "map" ? <MapView /> : <CompareView />}
+                  </Suspense>
+                </ViewBoundary>
+              </div>
+              <Timeline />
+            </section>
+            <RightPanel />
+          </main>
+        </>
+      )}
       <footer className="footer">
         <p className="disclaimer">{t("disclaimer")}</p>
         <span title={t("api.hint")}>{apiOnline ? t("api.online") : t("api.local")}</span>

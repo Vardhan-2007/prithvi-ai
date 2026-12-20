@@ -10,6 +10,7 @@ import { useT } from "../../components/i18n/i18n";
 import { useRoute } from "../../dashboard/risk/useRoute";
 import { NavPad, type NavApi } from "../../components/NavPad";
 import { drainStatics } from "../../scenarios/engine/drains";
+import { usePriorityPlaces } from "../../components/usePriorityPlaces";
 
 export function Twin3D() {
   const t = useT();
@@ -29,6 +30,7 @@ export function Twin3D() {
   const tab = useStore((s) => s.tab);
   const route = useRoute();
   const selInlet = useStore((s) => s.selectedInletId);
+  const { places } = usePriorityPlaces();
   const levels = useMemo(() => drainStatics(ds).map((d) => d.level), [ds]);
   const store = useStore;
 
@@ -72,6 +74,12 @@ export function Twin3D() {
   }, [ds]);
 
   useEffect(() => { sceneRef.current?.setLayers(layers); }, [layers]);
+  useEffect(() => {
+    sceneRef.current?.setMarks(places.slice(0, 3).flatMap((p) => {
+      const z = ds.zones.zones.find((q) => q.id === p.zoneId);
+      return z ? [{ id: p.zoneId, x: z.cx, y: z.cy, label: p.label }] : [];
+    }));
+  }, [places, ds]);
   useEffect(() => { sceneRef.current?.setRisk(layers.risk, result, baseline); }, [layers.risk, result, baseline]);
   useEffect(() => { sceneRef.current?.setInlets(result.inletOpen, scenario.overrides, layers.drainRisk ? levels : null); }, [result.inletOpen, scenario.overrides, layers.drainRisk, levels]);
   useEffect(() => { sceneRef.current?.setSelectedInlet(selInlet); }, [selInlet]);

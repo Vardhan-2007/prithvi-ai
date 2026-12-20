@@ -49,3 +49,26 @@ export function zoneLabel(ds: Dataset, zoneId: string, nearWord = "near"): strin
   if (!p || !p.name) return zoneId;
   return p.kind === "facility" ? `${nearWord} ${p.name}` : p.name;
 }
+
+export const WIDE_RADIUS_M = 300;
+
+/** Like zoneLabel, but a zone with nothing named close by is described as near a street up to 300 m off, not by its id. */
+export function placeLabel(ds: Dataset, zoneId: string, nearWord = "near"): string {
+  const label = zoneLabel(ds, zoneId, nearWord);
+  if (label !== zoneId) return label;
+  const z = ds.zones.zones.find((q) => q.id === zoneId);
+  const st = z ? nearestStreet(ds, z.cx, z.cy) : null;
+  return st && st.distM <= WIDE_RADIUS_M ? `${nearWord} ${st.name}` : zoneId;
+}
+
+export interface PlaceGroup { zoneId: string; label: string; spots: number }
+
+/** Keeps the order; entries with the same name are folded into the first one and counted. */
+export function groupByLabel(list: { zoneId: string; label: string }[]): PlaceGroup[] {
+  const out = new Map<string, PlaceGroup>();
+  for (const p of list) {
+    const g = out.get(p.label);
+    if (g) g.spots++; else out.set(p.label, { ...p, spots: 1 });
+  }
+  return [...out.values()];
+}
