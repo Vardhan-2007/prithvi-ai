@@ -79,6 +79,7 @@ export function App() {
   if (!ds) return <div className="boot"><div className="spinner" /><p>{t("app.loading")}</p></div>;
   return (
     <div className="app">
+      <button className="skip" onClick={() => document.getElementById("results")?.focus()}>{t("a11y.skip")}</button>
       <Header />
       <main className="main">
         <ScenarioPanel />

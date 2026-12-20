@@ -99,6 +99,15 @@ export interface ReportCheck { report: ObservedReport; hit: boolean; nearestFlag
 export interface ValidationResult {
   date: string; checks: ReportCheck[]; hits: number; misses: number; outside: number;
   flaggedWithoutReport: number; radiusM: number;
+  /** How many of these places a random pick of the same number of zones would hit, on average (the yardstick). */
+  chanceHits: number; flagged: number;
+}
+
+/** Chance that at least one of `k` zones picked at random from `total` is one of the `near` zones. */
+export function chanceOfHit(total: number, near: number, k: number): number {
+  let miss = 1;
+  for (let i = 0; i < k; i++) miss *= Math.max(0, total - near - i) / (total - i);
+  return 1 - miss;
 }
 
 /** Compare a FINAL scenario result with the reports for one date. A report is a hit if a Higher/Highest zone's centre
@@ -111,6 +120,7 @@ export function scoreReports(ds: Dataset, res: ScenarioResult, reports: Observed
   const checks: ReportCheck[] = []; let outside = 0;
   const ways = new Map(ds.roads.map((r) => [r.id, r]));
   const near: ((x: number, y: number) => boolean)[] = [];
+  let chanceHits = 0;
   for (const r of reports.filter((r) => reportCovers(r, day))) {
     const x = (r.lon - origin.lon) * m_per_deg.lon, y = (r.lat - origin.lat) * m_per_deg.lat;
     const segs = (r.osm_way_ids ?? []).flatMap((id) => {
@@ -122,11 +132,13 @@ export function scoreReports(ds: Dataset, res: ScenarioResult, reports: Observed
     const dist = street ? (px: number, py: number) => Math.min(...segs.map(([a, b]) => distToSegment(px, py, a, b)))
       : (px: number, py: number) => Math.hypot(px - x, py - y);
     near.push((px, py) => dist(px, py) <= radiusM);
+    const zonesNear = ds.zones.zones.filter((z) => dist(z.cx, z.cy) <= radiusM).length;
+    chanceHits += chanceOfHit(ds.zones.zones.length, zonesNear, flagged.length);
     let best: number | null = null;
     for (const z of flagged) { const d = dist(z.cx, z.cy); if (best === null || d < best) best = d; }
     checks.push({ report: r, hit: best !== null && best <= radiusM, nearestFlaggedM: best === null ? null : Math.round(best), street });
   }
   const flaggedWithoutReport = flagged.filter((z) => !near.some((f) => f(z.cx, z.cy))).length;
   const hits = checks.filter((c) => c.hit).length;
-  return { date: day, checks, hits, misses: checks.length - hits, outside, flaggedWithoutReport, radiusM };
+  return { date: day, checks, hits, misses: checks.length - hits, outside, flaggedWithoutReport, radiusM, chanceHits, flagged: flagged.length };
 }

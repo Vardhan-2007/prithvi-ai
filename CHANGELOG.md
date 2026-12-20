@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added (20 December 2026)
+- **Control Room** tab (opens first): readiness stage from IMD rain classes (our own planning rule), action list with team, name and status, Excel (CSV) download, possible shelter buildings, emergency numbers.
+- **Draft alert** in CAP 1.2, English and Telugu; always "Draft" and "Restricted", never sent.
+- **Officer brief** carries a reference number, the preparer's name and designation, and signature lines.
+- **Light view** and **larger text**, a skip link and visible keyboard focus.
+- **Replay** shows what random picks of the same number of zones would hit.
+
+### Fixed (20 December 2026)
+- 2D map: the mapped-drains layer was rejected by MapLibre (dash pattern cannot vary by feature).
+
 ### Added (November 2026)
 - **Live mode:** real ECMWF ensemble rain (low / likely / high) and a forecast alert line; ground wetness and tide from Open-Meteo.
 - **Score follows the water:** after the flood run the index switches to the simulated water (final stage).

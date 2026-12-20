@@ -18,6 +18,7 @@ function steps(t: (k: string) => string): Step[] {
     { key: "sea", tab: "priority", run: () => preset("veryHeavy", { seaLevelM: 1.5, soilWetness: 0.8 }) },
     { key: "money", tab: "drains" },
     { key: "replay", tab: "replay" },
+    { key: "control", tab: "control" },
     { key: "end", tab: "overview" },
   ];
 }

@@ -127,10 +127,10 @@ export function actionText(a: Action, t: T): string {
 }
 
 /** Plain text for pasting into a message (WhatsApp, SMS, email). */
-export function briefText(b: Brief, t: T, when: string): string {
+export function briefText(b: Brief, t: T, when: string, head: string[] = []): string {
   const sc = b.scenario;
   const lines = [
-    t("br.title"), when,
+    t("br.title"), when, ...head,
     t("br.scenario", { name: sc.name, mm: sc.rainfallMm, h: sc.durationH, b: Math.round(sc.blockageFrac * 100) }),
     t("br.counts", { sure: b.counts.sure, maybe: b.counts.maybe }), "",
   ];

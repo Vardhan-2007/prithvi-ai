@@ -10,7 +10,7 @@ import { facilityNode, shortestPath } from "./scenarios/engine/routing";
 import { likeliestBlocked } from "./scenarios/engine/drains";
 import { getConditions, type ConditionsResult } from "./scenarios/engine/conditions";
 
-export type RightTab = "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "data";
+export type RightTab = "control" | "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "data";
 export type MainView = "3d" | "map" | "compare";
 export type RiskLayer = "off" | "index" | "delta";
 
@@ -105,7 +105,7 @@ let finalizedRun = -1;
 
 export const useStore = create<State>((set, get) => ({
   ds: null, error: null, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null,
-  selectedZoneId: null, selectedInletId: null, tab: "overview", view: "3d",
+  selectedZoneId: null, selectedInletId: null, tab: "control", view: "3d",
   layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, drainRisk: false },
   playing: true, speed: 600, routeFrom: null, routeTo: null, routeThreshold: 0.25, apiOnline: null, simRunKey: 0, live: null,
   setLive: (live) => set({ live }),

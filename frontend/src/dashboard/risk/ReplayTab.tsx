@@ -70,6 +70,8 @@ export function ReplayTab() {
             ) : (
               <>
                 <div className="live-range">{t("rp.score", { hits: check.hits, n: check.checks.length, r: check.radiusM })}</div>
+                <p className="small">{t("rp.chance", { k: check.flagged, e: check.chanceHits.toFixed(1), n: check.checks.length })}{" "}
+                  <b className={check.hits > check.chanceHits ? "ok-text" : "warn-text"}>{t(check.hits > check.chanceHits ? "rp.beatsChance" : "rp.notBeatsChance")}</b></p>
                 <ul className="why">
                   {check.checks.map((c, i) => (
                     <li key={i}>

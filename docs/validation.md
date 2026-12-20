@@ -126,3 +126,19 @@ the rain or the blockage. Three causes, most important first:
 Next steps that address these, in order: finer ground data (FABDEM or a 30 m DEM), real drain locations, and rain-gauge
 or radar rain for replays. The point of this check is that it is now possible to measure, and it shows exactly where
 the model needs work.
+
+## 30 m terrain check
+
+Run on 20 December 2026: 30 m terrain (Copernicus GLO-30) against the current 90 m, with the rain that fell
+and 25 % of drains blocked (`data/validation/upgrade_check.json`).
+
+| Day | Rain | Current: hits (zones flagged) | 30 m: hits (zones flagged) |
+|---|---|---|---|
+| 28 Jun | 7.3 mm | 0 of 3 (1) | 0 of 3 (1) |
+| 2 Nov | 20.6 mm | 0 of 4 (4) | 0 of 4 (1) |
+| 3 Nov | 54.6 mm | 0 of 4 (5) | 0 of 4 (12) |
+
+**Verdict: not applied.** No day gained a hit. On 3 November the flagged zones came closer to the reported streets
+(558-1,409 m became 366-700 m), but more zones were flagged, which by itself brings them closer. GLO-30 also
+includes roofs and trees, so this does not clear terrain as a cause. Mapped drains are **not tested**: the map-data
+server failed once and then returned no drains.

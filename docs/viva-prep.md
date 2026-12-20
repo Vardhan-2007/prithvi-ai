@@ -30,13 +30,14 @@ tide and wet ground included for a coastal town. (3) It measures itself (Replay)
 | Tide and wet ground? | Wet ground raises open-ground runoff from 0.55 to 0.90. If the sea is more than 0.5 m above normal, drain capacity falls, down to 30 % at 2 m. Both are assumptions. The tide is measured above its 31-day average because the data's zero is offset by about 0.67 m. | `floodSolver.ts` `perviousRunoff`, `drainFactor`; `conditions.ts` |
 | What money buys? | Greedy plan: at each step, add the action (clear one drain, or the pumps) that removes the most risk per rupee. Costs are editable placeholders. | `frontend/src/scenarios/engine/budget.ts` |
 | Is the assistant ChatGPT? | No. It is BM25 keyword search over our own documents, with citations. It refuses if fewer than half the question's words match, and it refuses personal-safety questions. | `ai-engine/rag/` |
-| How do you test? | `make test`: 123 Python + 126 browser tests, including the parity tests, mass balance (water in = water stored + drained + out), and API validation. | `Makefile` |
+| What makes it fit for a government office? | A readiness stage with its rule shown, jobs with a team, a name and a status, a signable brief with a reference number, and a draft alert in CAP format. It never issues warnings. | *Control Room* tab, `docs/government-roadmap.md` |
+| How do you test? | `make test`: about 120 Python + 149 browser tests, including the parity tests, mass balance (water in = water stored + drained + out), and API validation. | `Makefile` |
 
 ## 3. Hard questions (answer honestly)
 
 **Does it work? Is it accurate?** It is not calibrated. We replayed three storm days with the rain that fell and got
-**0 of 4** reports matched; the flagged zones were 558–1,540 m from the reported streets. We know the likely main cause
-(90 m terrain cannot see street-level low spots), and the first event task tests a 30 m version. We would rather show
+**0 of 4** reports matched; the flagged zones were 558–1,540 m from the reported streets. The likely main cause is that the
+terrain data cannot see street-level low spots. We tested 30 m data: still 0 hits, so we did not apply it. We would rather show
 the measurement than claim accuracy. (`docs/validation.md`)
 
 **Why should a municipality trust it then?** As a planning aid that is transparent: every number has a stated source and

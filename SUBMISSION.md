@@ -58,13 +58,14 @@ and field reports. It reports honestly where it misses.
 | Replay and validation | Any past day since 2024 replayed with the forecast issued the day before or the rain that fell, scored against 19 news reports and field reports |
 | Field reports | Log waterlogging seen on the ground; counted in the Replay check; exported for review |
 | Assistant | Answers from the project's own documents with citations, in the browser or through the API; refuses off-topic and personal-safety questions |
-| Usability | English / Telugu, 1-minute guided demo, shareable scenario links, works on phones |
-| Quality | 123 Python + 126 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
+| Control Room | Readiness stage, action list with teams and ticks, Excel download, draft alert in CAP format, emergency numbers |
+| Usability | English / Telugu, light or dark view, larger text, 1-minute guided demo, shareable scenario links, works on phones |
+| Quality | about 120 Python + 149 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
 
 ### Limitations (stated in the app as well)
 
 1. The risk index is a relative score, not a flood probability or a depth. The flood model is **not calibrated**.
-2. **Validation result: 0 hits so far.** Replaying the three reported storm days, the flagged zones are 558–1,540 m from the reported streets. The main suspected cause is the ~90 m terrain; a 30 m upgrade with a before/after check is built (`make upgrade-check`) and is the first enhancement for the event.
+2. **Validation result: 0 hits so far.** Replaying the three reported storm days, the flagged zones are 558–1,540 m from the reported streets. The main suspected cause is the terrain data. A 30 m upgrade was tested on 20 December: still 0 hits, so it was not applied (`docs/validation.md`).
 3. The drain points are proxies (no drainage inventory exists in open data). Blockage is a what-if setting.
 4. The forecast rain is uniform over the pilot (one ~25 km model cell). Thunderstorm bursts are smoothed.
 5. The wet-ground and tide effects, the sure/maybe brackets and the costs are assumptions, documented in `docs/methodology.md`.
