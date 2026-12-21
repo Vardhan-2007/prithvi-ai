@@ -25,22 +25,30 @@ export function Timeline() {
     const g = c.getContext("2d")!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const total = totalSeconds() || 1, front = frontierSeconds(), head = simData.playhead;
     const storm = scenarioStorm(scenario);
+    const css = getComputedStyle(c), token = (name: string) => css.getPropertyValue(name).trim();
+    const passed = token("--link"), ready = token("--line-strong"), waiting = token("--line");
     const n = Math.floor(w / 5), peak = stormPeakMmH(storm);
     for (let i = 0; i < n; i++) {
       const ts = ((i + 0.5) / n) * total, r = stormRateMmH(storm, ts);
       const bh = 6 + (r / Math.max(peak, 1)) * (h - 26);
-      g.fillStyle = ts <= head ? "#ef4444" : ts <= front ? "#566079" : "#2a3246";
+      g.fillStyle = ts <= head ? passed : ts <= front ? ready : waiting;
       g.fillRect(i * 5, h - 14 - bh, 2.4, bh);
     }
     const x = (head / total) * w;
-    g.fillStyle = "#fff"; g.fillRect(x - 1, 0, 2, h - 12);
-    g.fillStyle = "#94a3b8"; g.font = "10px ui-sans-serif, system-ui"; g.textBaseline = "alphabetic";
-    for (let hr = 0; hr * 3600 <= total; hr += Math.max(1, Math.round(total / 3600 / 8))) {
-      const tx = (hr * 3600 / total) * w; g.fillText(`${hr}h`, Math.min(w - 16, tx + 2), h - 2);
+    g.fillStyle = token("--text"); g.fillRect(x - 1, 0, 2, h - 12);
+    g.fillStyle = token("--muted"); g.font = "11px 'Segoe UI', system-ui, sans-serif"; g.textBaseline = "alphabetic";
+    const every = Math.max(1, Math.ceil(total / 3600 / Math.max(1, Math.floor(w / 44))));   // room for each hour label
+    for (let hr = 0; hr * 3600 <= total; hr += every) {
+      const tx = (hr * 3600 / total) * w; if (tx < w - 14) g.fillText(`${hr}h`, tx + 2, h - 2);
     }
   };
   useEffect(() => { draw(); });
   useEffect(() => onSimUpdate(draw), [scenario]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {   // the canvas holds drawn colours, so redraw it when the light or dark view is switched
+    const watch = new MutationObserver(draw);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => watch.disconnect();
+  }, [scenario]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pointerSeek = (e: React.PointerEvent) => {
     const c = canvas.current!, r = c.getBoundingClientRect();

@@ -3,13 +3,14 @@
 // Sure / maybe compares two bracketing cases of the same scenario with the instant (provisional) index:
 //   low  case: the forecast's low member (Live mode) or 70 % of the rain otherwise, and half the drain blockage
 //   high case: the forecast's high member (Live mode) or 130 % of the rain otherwise, and 20 points more blockage
-//   sure  = flagged (Higher or Highest) even in the low case
-//   maybe = flagged only in the high case
+//   sure  = flagged (Higher or Highest) even in the low case     (shown as "all cases": it is not a claim of accuracy)
+//   maybe = flagged only in the high case                        (shown as "heavy case only")
+// Zones with nothing mapped in them (isPlace) are never either.
 // After the flood run (FINAL score, with simulated water W) the brackets use the same run's W scaled by the rain ratio
 // (low/current <= 1, high/current >= 1): an ASSUMED shortcut, since a flood run per bracket would take minutes.
 // Both cases are ASSUMED brackets, not probabilities. The index never falls with more rain, water or blockage, so
 // low <= current <= high for every zone: every zone flagged now is "sure" or "maybe", and every "sure" zone is flagged.
-import { evaluate, isFlagged, rankPriority, type PriorityItem } from "./risk";
+import { evaluate, isFlagged, isPlace, rankPriority, type PriorityItem } from "./risk";
 import type { Dataset, Facility, Scenario, ScenarioResult } from "./types";
 import { stepStorm } from "../../maps/twin3d/sim/storm";
 import { nearestStreet } from "./places";
@@ -62,7 +63,8 @@ export function certainty(ds: Dataset, range: Range, current?: ScenarioResult): 
   }
   const low = evaluate(ds, range.low, lowOpts), high = evaluate(ds, range.high, highOpts);
   const out = new Map<string, Certainty>();
-  low.zones.forEach((z, k) => out.set(z.id, isFlagged(z) ? "sure" : isFlagged(high.zones[k]) ? "maybe" : "no"));
+  const places = new Set(ds.zones.zones.filter(isPlace).map((z) => z.id));
+  low.zones.forEach((z, k) => out.set(z.id, !places.has(z.id) ? "no" : isFlagged(z) ? "sure" : isFlagged(high.zones[k]) ? "maybe" : "no"));
   return out;
 }
 
@@ -127,10 +129,10 @@ export function actionText(a: Action, t: T): string {
 }
 
 /** Plain text for pasting into a message (WhatsApp, SMS, email). */
-export function briefText(b: Brief, t: T, when: string): string {
+export function briefText(b: Brief, t: T, when: string, head: string[] = []): string {
   const sc = b.scenario;
   const lines = [
-    t("br.title"), when,
+    t("br.title"), when, ...head,
     t("br.scenario", { name: sc.name, mm: sc.rainfallMm, h: sc.durationH, b: Math.round(sc.blockageFrac * 100) }),
     t("br.counts", { sure: b.counts.sure, maybe: b.counts.maybe }), "",
   ];

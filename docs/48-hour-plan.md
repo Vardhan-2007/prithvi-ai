@@ -17,6 +17,8 @@ Rules we follow: everyone on site, a commit to the shared repository at least ev
 | 5 | **Alert hand-off**: officer brief as an SMS / WhatsApp-length message and a JSON endpoint `/api/v1/areas/{id}/brief` | endpoint tested; message ≤ 600 characters | copy-as-text (already in app) |
 | 6 | **Field survey round** (if the organisers allow going out, or with locals at the venue): mark 10 known waterlogging spots | 10 field reports in the validation file | use the 19 news reports |
 
+Goal 1 result (20 December, before the event): 30 m terrain gave 0 hits on all three days and was not applied (`validation.md`). Mapped drains are still untested. Current priorities: `government-roadmap.md`.
+
 ## Timeline
 
 | Hours | Work | Owner |

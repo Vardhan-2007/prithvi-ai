@@ -18,22 +18,34 @@ Values below were read from the code (`frontend/src/…`, `ai-engine/…`, `gis-
 | Facilities | 14 health (hospitals, clinics), 2 emergency (fire, police), 7 shelter candidates (school, town hall, places of worship) |
 | Terrain | Copernicus GLO-90 (~90 m), 21 × 21 samples → smoothed → 12.5 m grid; range 1.63–8.75 m |
 | Drain inlets | 56 **proxy** points (no real drainage data) |
-| Tests | 73 Python + 69 web = 142 |
+| Tests | 132 Python + 157 web = 289 |
 
 ---
 
 ## 1. Screen layout
 
+**Home page** (opens first; a shared scenario link skips it). The problem as one question, the three things the tool answers (which drains to clear, where to put pumps, which streets to check), a map of the pilot drawn from the dataset with the flagged squares and numbered first places, two past storm days from news reports, and the four steps from rain to action. Code: `components/Welcome.tsx`, `components/AreaMap.tsx`.
+
+**Answer bar** (above the working screen). Readiness stage, the storm in one line, how many places need attention and up to three names to start with; squares on the same street are folded into one name. Pressing a name opens that place. Code: `dashboard/AnswerBar.tsx`.
+
+**How to use** (header). Eight numbered steps, in English or Telugu. Code: `components/HowTo.tsx`.
+
 ```
-┌ Header: brand · [3D Digital Twin | 2D Map | Compare] · [Simulated · not a forecast] [API online/Local engine] [EN | తె] ┐
-│ Left panel          │  Stage (3D twin / 2D map / Compare)                 │ Right panel (7 tabs)                  │
-│ Scenario controls   │  HUD: title, clock, compass pad, legends            │ Overview · Zone · Priority · Drains · │
-│ Layers              │  Timeline: status sentence + play/scrub/speed       │ Routes · Assistant · Data & limits    │
-└ Bottom banner: "experimental planning and visualisation prototype… not official forecasts…" ┘
+┌ Header: brand · Home · Control Room · How to use · [Simulated · not a forecast] [1-minute demo] [A− A+ Dark] [English | తెలుగు] ┐
+├ Answer bar: stage · storm · "N places need attention. Start here: 1 · 2 · 3" · Action list ─────────────────┤
+│ 1 Choose the storm   │ 2 See where water goes: [3D | 2D Map | Compare]  storm  T+hh:mm │ 3 Decide and act   │
+│ presets, 3 sliders,  │ Stage (3D twin / 2D map / Compare)                              │ Control Room ·     │
+│ Run · Reset          │ legend, compass pad, camera buttons                             │ Areas · Drains ·   │
+│ Live mode            │ Timeline: status sentence + play / scrub / speed                │ Replay · Help      │
+│ Ground and sea ·     │                                                                 │                    │
+│ Layers (folds)       │                                                                 │                    │
+└ Footer: "experimental planning and visualisation prototype… not official…" · engine · map data date ──────┘
 ```
 
-* **Header pills.** *Simulated · not a forecast* is always on. *API online* (green) appears when the FastAPI backend answers `/health` within 1.5 s; otherwise *Local engine* — the whole app still works.
-* **EN / తె** switches every label, explanation and legend between English and Telugu (Telugu is a first draft needing human review). Assistant answers stay in English source wording.
+* **Look.** Flat and light by default, one navy brand colour, no gradients (after the rules of UX4G, India's government design system, with navy instead of its default brand colour). **Dark** switches to a dark view; **A− A+** change the text size. Both are remembered on the device.
+* **Sections on the right.** *Control Room* · *Areas* (Overview, Priority, Zone) · *Drains* (Drains, Routes) · *Replay* · *Help* (Assistant, Data & limits).
+* **Status label.** *Simulated · not a forecast* is always on (replaced by the live-forecast time in Live mode). The footer says *API online* when the FastAPI backend answers `/health` within 1.5 s; otherwise *Local engine* — the whole app still works.
+* **English / తెలుగు** switches every label, explanation and legend (Telugu is a first draft needing human review). Assistant answers stay in English source wording.
 
 ---
 
@@ -41,7 +53,7 @@ Values below were read from the code (`frontend/src/…`, `ai-engine/…`, `gis-
 
 | Control | Range / values | Default | What it does |
 |---|---|---|---|
-| **Presets** (4 chips) | *Light rain* 40 mm/6 h/0 % · *Heavy + 25 % blocked* 100 mm/6 h/25 % · *Very heavy* 180 mm/6 h/40 % · *Extreme burst* 300 mm/4 h/60 % | *Heavy + 25 %* (loaded at start) | Sets rainfall, duration, blockage, clears manual inlet overrides and **restarts the simulation immediately** |
+| **Presets** (4 chips) | *Light rain* 40 mm/6 h/0 % · *Heavy rain* 100 mm/6 h/25 % · *Very heavy* 180 mm/6 h/40 % · *Extreme burst* 300 mm/4 h/60 % | *Heavy rain* (loaded at start) | Sets rainfall, duration, blockage, clears manual inlet overrides and **restarts the simulation immediately** |
 | **Rainfall (total)** | 10–350 mm, step 5 | 100 | Total depth of the storm. Shows implied average intensity (mm ÷ h) — "user-defined, not a forecast" |
 | **Duration** | 1–24 h, step 1 | 6 | Length of the rain |
 | **Drainage blockage** | 0–100 %, step 5 | 25 | Share of the 56 proxy inlets treated as unavailable. Shows "n of 56 proxy inlets unavailable" |
@@ -59,12 +71,12 @@ Slider behaviour: the **risk index updates instantly** while you drag; the **3D 
 ### Layers (same panel)
 | Control | Effect |
 |---|---|
-| Heat-map: **No heat-map / Risk index / Δ vs baseline** | Colours the terrain by the zone index (teal→yellow→orange→red) or by change from baseline (red = up, teal = down) |
+| Heat-map: **No heat-map / Risk index / Δ vs baseline** | Colours the terrain by the zone index (pale yellow → amber → orange → dark red) or by change from baseline (red = up, blue = down) |
 | **Flood water** | Shows/hides the water surface |
 | **Show peak depth** | Water shows the *peak depth so far* instead of the depth right now |
 | **Buildings**, **Roads** | Visibility |
-| **Drain inlets (proxy)** | Cyan = open, red = blocked, green = manually cleared |
-| **Trees (decor, not data)** | ≤ 900 decorative trees on open ground — there is no tree dataset |
+| **Drain inlets (proxy)** | Navy = open, red = blocked, green = manually cleared |
+| **Trees (decor, not data)** | ≤ 1,600 decorative trees on open ground — there is no tree dataset |
 | **Critical facilities** | Pins: red = health, amber = emergency, green = shelter candidate, grey = other |
 | **Pumps** | Yellow spinning markers |
 | **Rain** | Rain streaks (3200 lines; opacity and speed follow the current rain rate) |
@@ -75,11 +87,13 @@ Slider behaviour: the **risk index updates instantly** while you drag; the **3D 
 
 ### What you see
 * **Terrain** with relief exaggerated **×3** (stated on screen). **Buildings and water depth are true size.**
-* **Buildings:** OSM footprints extruded to the OSM height (`height` or `building:levels × 3.2 m`) — otherwise a *proxy* of 2–4 storeys (deterministic per OSM id, ×3.2 m). Textured facades with windows (about a quarter lit), varied roofs, sun shadows.
+* **Buildings:** OSM footprints extruded to the OSM height (`height` or `building:levels × 3.2 m`) — otherwise a *proxy* of 2–4 storeys (deterministic per OSM id, ×3.2 m). Textured facades with windows, varied roofs, sun shadows, shown in daylight like a planning model.
 * **Roads:** asphalt with lane lines (dashed centre line on primary/secondary/tertiary), pavements; roads get darker/glossier as rain continues (wet look).
-* **Water:** shaded surface whose colour encodes depth, with flow-aligned ripples, rain rings and shore foam. Legend: *0 → 0.4 → 0.8 → 1.2+ m* (cyan-blue → deep blue → purple → red). Water below 4 mm is not drawn.
+* **Water:** shaded surface whose colour encodes depth, with flow-aligned ripples, rain rings and shore foam. Legend: four classes, *≤0.3 · 0.3–0.6 · 0.6–1.0 · >1.0 m* (light → dark blue, `components/palette.ts`). Water below 4 mm is not drawn.
 * **Colour feedback on assets** (refreshed ~5×/s): a building turns **amber at ≥ 0.15 m** and **red at ≥ 0.5 m** of water in the 3 × 3 cells around it; a road section turns **amber at ≥ 0.10 m** and **red at ≥ the Routes threshold** (default 0.25 m).
 * **Depth pins:** up to 3 labels ("0.7 m") on the deepest cells above 0.3 m, ≥ 160 m apart, refreshed ~2×/s.
+* **Street names** on up to six of the longest named streets, and **numbered pins** with an orange ring on up to three places to check first (press a pin to open it). Toggle: *Layers → Street names and pins*.
+* **Ground colour** follows height (greener low, sandier high); cells inside OSM-mapped canals and ponds are coloured blue-grey. That is mapped standing water, not flood water.
 * **Selection box** around the clicked zone; **tooltips** on hover (zone: index/band/Δ; facility: name/type; inlet: open/blocked).
 
 ### Camera & compass (`shared nav pad` = `components/NavPad.tsx`)
@@ -92,7 +106,7 @@ Slider behaviour: the **risk index updates instantly** while you drag; the **3D 
 | Fly to a point | **double-click** the ground (moves there, halves the distance, min 260 m) | — |
 | Compass | the dial rotates with the view and the label shows the heading (e.g. "345° N"); **click it or press `N`** to face north | same |
 | **⊞** top-down north-up · **⌂** reset | also `T` / `0` | same |
-| Top-bar chips | *Perspective*, *Top view*, *Auto-orbit* (slow spin) | — |
+| Buttons at the top of the map | *Perspective*, *Top view*, *Auto-orbit* (slow spin) | — |
 
 Limits: distance 50–3600 m; the focus point is clamped to the model so you cannot lose the city. Moves are eased (170–700 ms) and consecutive clicks accumulate.
 
@@ -105,8 +119,8 @@ Limits: distance 50–3600 m; the focus point is clamped to the model so you can
 
 ## 4. Timeline and live statistics (`dashboard/timeline/Timeline.tsx`, `twin3d/sim/liveStats.ts`)
 
-* **Clock** (HUD) shows `T+hh:mm` simulated time. Total length = **rain duration + 3 h** of drainage after the rain stops.
-* **Play / pause** (red button). At the end, pressing play restarts from 0. **Scrub** by clicking/dragging the rain-hyetograph graph (red bars = already played, grey = computed, dark = not computed yet).
+* **Clock** (bar above the map) shows `T+hh:mm` simulated time. Total length = **rain duration + 3 h** of drainage after the rain stops.
+* **Play / pause** (navy button). At the end, pressing play restarts from 0. **Scrub** by clicking/dragging the rain-hyetograph graph (navy bars = already played, grey = computed, pale = not computed yet).
 * **Speed:** 2.5, 5, **10 (default)**, 20, 40 simulated minutes per real second.
 * **"n % computed":** the solver streams snapshots from a Web Worker while you watch; you cannot scrub past what is computed (a full run takes a few seconds).
 
@@ -152,7 +166,7 @@ Top 12 zones by **`priority = index × (0.6 + 0.4·E) + 4 × min(2, facilities i
 * **Impact if blocked** = re-score the scenario with that drain blocked vs cleared: the largest rise in a block's index, which block, and how many more blocks become Higher/Highest.
 * **Inspect first** = `S × (mean-index rise ÷ largest rise)`.
 
-The tab lists the top 12 by *Most likely to block* or *Inspect first* (levels: higher ≥ 0.5, medium 0.3–0.5, lower < 0.3), shows each drain's factor bars, lets you mark/clear it, and has **"Assume the k likeliest drains block"**, which replaces the random blockage pattern with these drains and re-runs the simulation. While the tab is open the drains are coloured on the 3D and 2D maps (orange = higher, amber = medium, cyan = lower, red = blocked); selecting a drain flies the camera to it. Not validated against real blockages; use it to decide where to inspect first.
+The tab lists the top 12 by *Most likely to block* or *Inspect first* (levels: higher ≥ 0.5, medium 0.3–0.5, lower < 0.3), shows each drain's factor bars, lets you mark/clear it, and has **"Assume the k likeliest drains block"**, which replaces the random blockage pattern with these drains and re-runs the simulation. While the tab is open the drains are coloured on the 3D and 2D maps (orange = higher, amber = medium, navy = lower, red = blocked); selecting a drain flies the camera to it. Not validated against real blockages; use it to decide where to inspect first.
 
 ### 5.5 Routes
 Pick **From** and **To** facilities and a **"segment unusable above"** depth (0.10–0.60 m, step 0.05, default 0.25 m). The app builds a graph from OSM road nodes, removes edges whose **peak depth so far** (sampled every 5 m) ≥ threshold, and runs **Dijkstra**. Shows dry-network distance, scenario distance, extra distance (%), network km above threshold, and a verdict (no change / longer / **cut**). The path is drawn in 3D (green = scenario path, yellow = dry path when cut). Default pair: the farthest-apart *connected* health → emergency/shelter pair (Mahaveer Hospital → a place of worship, 2.38 km). It updates as the simulation advances. **Not a certified safe route.**
@@ -161,7 +175,7 @@ Pick **From** and **To** facilities and a **"segment unusable above"** depth (0.
 * 8 team-written documents → 26 paragraph chunks (index method, drainage meaning, simulation limits, data sources, official sources, general flood preparedness, facilities/road exposure, priority ranking).
 * Retrieval: **BM25** (k₁ = 1.5, b = 0.75) over stemmed tokens. It answers only if the best chunk has **score ≥ 1.6 and ≥ 50 % of the query's content words**; otherwise it **abstains** and points to IMD/NDMA/CWC. **Personal-safety questions** ("should I evacuate?", "will my house flood?", "am I safe?") are never answered from a document fragment: they get a fixed pointer to IMD, NDMA and the district administration. The Python and browser copies use the same rule.
 * The answer = the first 3 sentences of the top 2 chunks, each tagged **[1] [2]** with a citation list. If your question contains *this/current/now/selected*, the live scenario summary is appended.
-* No generative model — it cannot invent advice. Goes via FastAPI when online (4 s timeout), otherwise the same logic runs in the browser. 5 suggested questions.
+* The assistant uses no generative model — it cannot invent advice. (The optional **AI draft note** in the Control Room is separate: IBM Granite rewords the figures on screen; see `docs/ai-setup.md`.) Goes via FastAPI when online (4 s timeout), otherwise the same logic runs in the browser. 5 suggested questions.
 
 ### 5.7 Data & limits
 Six limitation bullets, then every layer as an expandable card — **source, retrieved date, licence, resolution, processing, known limitations**, with a status tag: **observed** (OSM buildings/roads/facilities/water) · **derived** (terrain, risk zones) · **proxy** (drain inlets) · **simulated** (rainfall). Then the method in one screen and the AI-tool disclosure.
@@ -170,7 +184,7 @@ Six limitation bullets, then every layer as an expandable card — **source, ret
 
 ## 6. 2D Map and Compare
 
-**2D Map (MapLibre):** OSM tiles (dimmed) + 100 m zones coloured by *Baseline / Scenario / Δ change*, extruded buildings (visible when tilted), roads, facilities, inlets (cyan/red; click to toggle), and **peak flood cells ≥ 0.15 m** (checkbox). Zoom 12.5–19.5, tilt ≤ 70°, scale bar, same compass pad. Click a zone → Zone tab.
+**2D Map (MapLibre):** OSM tiles (dimmed) + 100 m zones coloured by *Baseline / Scenario / Δ change*, extruded buildings (visible when tilted), roads, facilities, inlets (navy/red; click to toggle; a key explains the dots), and **peak flood cells ≥ 0.15 m** (checkbox). Zoom 12.5–19.5, tilt ≤ 70°, scale bar, same compass pad. Click a zone → Zone tab.
 
 **Compare:** three canvases — Baseline, Scenario, Change (scenario − baseline) — plus a table (mean index, band counts, road km and facilities in flagged zones). Click a zone in any panel to select it everywhere.
 

@@ -42,16 +42,16 @@ export function NavPad({ api, mode }: { api: NavApi; mode: "3d" | "2d" }) {
     <div className="navpad" role="group" aria-label={t("nav.title")}>
       <button className="compass" onClick={() => api.north()} aria-label={t("nav.north")} title={t("nav.northHint")}>
         <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden>
-          <circle cx="28" cy="28" r="26" fill="#0a1226ee" stroke="#2a3d68" strokeWidth="1.5" />
+          <circle className="compass-face" cx="28" cy="28" r="26" strokeWidth="1.5" />
           <g ref={dial}>
             {Array.from({ length: 24 }, (_, i) => (
-              <line key={i} x1="28" y1="3.5" x2="28" y2={i % 6 === 0 ? 8.5 : 6} stroke={i === 0 ? "#ef4444" : "#51668f"} strokeWidth={i % 6 === 0 ? 1.6 : 1} transform={`rotate(${i * 15} 28 28)`} />
+              <line key={i} x1="28" y1="3.5" x2="28" y2={i % 6 === 0 ? 8.5 : 6} className={i === 0 ? undefined : "compass-tick"} stroke={i === 0 ? "#b3261e" : undefined} strokeWidth={i % 6 === 0 ? 1.6 : 1} transform={`rotate(${i * 15} 28 28)`} />
             ))}
-            <polygon points="28,10 33,28 23,28" fill="#ef4444" />
-            <polygon points="28,46 33,28 23,28" fill="#cbd5e1" />
-            <text x="28" y="21" textAnchor="middle" fontSize="8" fontWeight="700" fill="#fff" stroke="#0a1226" strokeWidth="2" paintOrder="stroke">N</text>
+            <polygon points="28,10 33,28 23,28" fill="#b3261e" />
+            <polygon className="compass-south" points="28,46 33,28 23,28" />
+            <text x="28" y="21" textAnchor="middle" fontSize="8" fontWeight="700" className="compass-text" strokeWidth="2" paintOrder="stroke">N</text>
           </g>
-          <circle cx="28" cy="28" r="2.4" fill="#0a1226" stroke="#e2e8f0" strokeWidth="1" />
+          <circle className="compass-face" cx="28" cy="28" r="2.4" strokeWidth="1" />
         </svg>
       </button>
       <span ref={label} className="compass-label">0° N</span>

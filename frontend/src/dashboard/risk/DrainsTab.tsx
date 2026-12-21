@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { MoneyCard } from "./MoneyCard";
+import { InterventionCard } from "./InterventionCard";
 import { drainWatchList, type DrainInfo, type Level } from "../../scenarios/engine/drains";
+import { DRAIN, DRAIN_LEVEL } from "../../components/palette";
 
-const LEVEL_COLOR: Record<Level, string> = { high: "#f97316", medium: "#fbbf24", low: "#22d3ee" };
 type Sort = "likely" | "inspect";
 
 /** Which drains are most likely to block (indicative, from terrain and surroundings) and what a blockage would do. */
@@ -33,8 +34,8 @@ export function DrainsTab() {
         <div className="card-kicker">{t("dr.title")}</div>
         <p className="muted small">{t("dr.note")}</p>
         <div className="dr-legend">
-          {(["high", "medium", "low"] as Level[]).map((l) => <span key={l}><i style={{ background: LEVEL_COLOR[l] }} />{t(`dr.lvl.${l}`)} ({counts[l]})</span>)}
-          <span><i style={{ background: "#ef4444" }} />{t("dr.blockedNow")} ({blockedNow})</span>
+          {(["high", "medium", "low"] as Level[]).map((l) => <span key={l}><i style={{ background: DRAIN_LEVEL[l] }} />{t(`dr.lvl.${l}`)} ({counts[l]})</span>)}
+          <span><i style={{ background: DRAIN.blocked }} />{t("dr.blockedNow")} ({blockedNow})</span>
         </div>
         <label className="check small"><input type="checkbox" checked={drainRisk} onChange={(e) => setLayers({ drainRisk: e.target.checked })} /> {t("dr.show")}</label>
         <div className="dr-sort" role="tablist">
@@ -50,7 +51,7 @@ export function DrainsTab() {
                   <small>{why(d)}</small>
                   <small>{t("dr.impact", { r: d.impact.maxZoneRise.toFixed(1), z: d.impact.zoneId.replace("zone_", "") })}{d.impact.newlyFlagged > 0 ? ` · ${t("dr.flag", { n: d.impact.newlyFlagged })}` : ""}</small>
                 </span>
-                <span className="dr-chip" style={{ color: LEVEL_COLOR[d.level], borderColor: LEVEL_COLOR[d.level] }}>{t(`dr.lvl.${d.level}`)}<small>{d.open ? "" : ` · ${t("dr.blockedShort")}`}</small></span>
+                <span className="dr-chip"><i className="swatch" style={{ background: DRAIN_LEVEL[d.level] }} />{t(`dr.lvl.${d.level}`)}<small>{d.open ? "" : ` · ${t("dr.blockedShort")}`}</small></span>
               </button>
               {sel === d.id ? (
                 <div className="dr-detail">
@@ -72,6 +73,7 @@ export function DrainsTab() {
         <p className="fineprint">{t("dr.disclaimer")}</p>
       </section>
       <MoneyCard />
+      <InterventionCard />
     </div>
   );
 }

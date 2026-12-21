@@ -1,0 +1,200 @@
+{
+ "run_at": "2026-12-20T14:42:21+00:00",
+ "options": {
+  "dem": "glo30",
+  "drains": false,
+  "apply": false,
+  "no_replay": false,
+  "refresh": false
+ },
+ "candidate": {
+  "dem": "glo30",
+  "drains": null,
+  "channel_cells": 0,
+  "dem_range_m": [
+   1.51,
+   11.76
+  ]
+ },
+ "days": [
+  {
+   "date": "2026-06-28",
+   "current": {
+    "date": "2026-06-28",
+    "hits": 0,
+    "n": 3,
+    "outside": 1,
+    "flagged": 1,
+    "checks": [
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1339
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 872
+     },
+     {
+      "place": "Cinema Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1083
+     }
+    ],
+    "rain_mm": 7.3
+   },
+   "candidate": {
+    "date": "2026-06-28",
+    "hits": 0,
+    "n": 3,
+    "outside": 1,
+    "flagged": 1,
+    "checks": [
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1233
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 366
+     },
+     {
+      "place": "Cinema Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1160
+     }
+    ],
+    "rain_mm": 7.3
+   }
+  },
+  {
+   "date": "2026-11-02",
+   "current": {
+    "date": "2026-11-02",
+    "hits": 0,
+    "n": 4,
+    "outside": 9,
+    "flagged": 4,
+    "checks": [
+     {
+      "place": "Temple Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1409
+     },
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1199
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 558
+     },
+     {
+      "place": "Cinema Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 962
+     }
+    ],
+    "rain_mm": 20.6
+   },
+   "candidate": {
+    "date": "2026-11-02",
+    "hits": 0,
+    "n": 4,
+    "outside": 9,
+    "flagged": 1,
+    "checks": [
+     {
+      "place": "Temple Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1397
+     },
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1233
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 366
+     },
+     {
+      "place": "Cinema Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1160
+     }
+    ],
+    "rain_mm": 20.6
+   }
+  },
+  {
+   "date": "2026-11-03",
+   "current": {
+    "date": "2026-11-03",
+    "hits": 0,
+    "n": 4,
+    "outside": 9,
+    "flagged": 5,
+    "checks": [
+     {
+      "place": "Temple Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1409
+     },
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 1199
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 558
+     },
+     {
+      "place": "Cinema Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 962
+     }
+    ],
+    "rain_mm": 54.6
+   },
+   "candidate": {
+    "date": "2026-11-03",
+    "hits": 0,
+    "n": 4,
+    "outside": 9,
+    "flagged": 12,
+    "checks": [
+     {
+      "place": "Temple Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 700
+     },
+     {
+      "place": "Main Road, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 471
+     },
+     {
+      "place": "Sambamurthy Nagar, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 366
+     },
+     {
+      "place": "Cinema Street, Kakinada",
+      "hit": false,
+      "nearest_flagged_m": 646
+     }
+    ],
+    "rain_mm": 54.6
+   }
+  }
+ ]
+}

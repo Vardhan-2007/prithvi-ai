@@ -2,7 +2,7 @@
 // Kept outside React state: snapshots are large and the playhead changes every frame.
 import FloodWorker from "./floodWorker?worker";
 import { buildSolverInit, SNAP_S, type Conditions, type SnapStats } from "./floodSolver";
-import { stormDurationH, triangleStorm, type Storm } from "./storm";
+import { scenarioStorm, stormDurationH, triangleStorm, type Storm } from "./storm";
 import type { WorkerOut } from "./floodWorker";
 import type { Dataset, Scenario } from "../../../scenarios/engine/types";
 
@@ -28,10 +28,7 @@ const notify = () => listeners.forEach((l) => l());
 export function totalSeconds() { return simData.total * SNAP_S; }
 export function frontierSeconds() { return Math.max(0, (simData.snaps.length - 1) * SNAP_S); }
 
-/** The storm a scenario describes: its step hyetograph if it has one, otherwise the classic triangle. */
-export function scenarioStorm(sc: Pick<Scenario, "rainfallMm" | "durationH" | "storm">): Storm {
-  return sc.storm ?? triangleStorm(sc.rainfallMm, sc.durationH);
-}
+export { scenarioStorm };
 
 export function startSim(ds: Dataset, inletOpen: boolean[], pumpCells: number[], storm: Storm, opts?: { autoplay?: boolean; conditions?: Conditions }) {
   worker?.postMessage({ type: "stop" });

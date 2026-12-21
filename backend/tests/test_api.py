@@ -148,3 +148,10 @@ def test_high_sea_level_raises_the_index_and_bad_conditions_are_rejected():
     assert tide["mean_index"] > calm["mean_index"]
     assert c.post("/api/v1/scenarios", json={**BODY, "soil_wetness": 1.5}).status_code == 422
     assert c.post("/api/v1/scenarios", json={**BODY, "sea_level_m": 9}).status_code == 422
+
+
+def test_nan_and_infinity_are_refused_not_crashed():
+    for body in ('{"rainfall_scenario":{"value":NaN,"duration_hours":6}}',
+                 '{"rainfall_scenario":{"value":100,"duration_hours":6},"sea_level_m":Infinity}'):
+        r = c.post("/api/v1/scenarios", content=body, headers={"Content-Type": "application/json"})
+        assert r.status_code == 422 and r.json()["detail"]

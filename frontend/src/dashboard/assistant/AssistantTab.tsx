@@ -10,12 +10,12 @@ const SUGGEST = ["q1", "q2", "q3", "q4", "q5"];
 export function AssistantTab() {
   const t = useT();
   const lang = useStore((s) => s.lang);
-  const sc = useStore((s) => s.scenario); const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline)!;
+  const sc = useStore((s) => s.scenario); const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline);
   const live = useStore((s) => s.live);
   const [q, setQ] = useState(""); const [turns, setTurns] = useState<Turn[]>([]); const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
-  const ctx = `${sc.rainfallMm} mm over ${sc.durationH} h, ${Math.round(sc.blockageFrac * 100)}% of proxy drain inlets blocked; mean risk index ${res.meanIndex.toFixed(1)} (baseline ${base.meanIndex.toFixed(1)}); ${res.bandCounts.higher + res.bandCounts.highest} zones in the Higher/Highest band${live ? `; simulated flooded area ${live.floodedHa.toFixed(1)} ha at the current time` : ""}.`;
+  const ctx = `${sc.rainfallMm} mm over ${sc.durationH} h, ${Math.round(sc.blockageFrac * 100)}% of proxy drain inlets blocked; mean risk index ${res.meanIndex.toFixed(1)} ${base ? `(baseline ${base.meanIndex.toFixed(1)})` : "(no baseline at this scoring stage)"}; ${res.bandCounts.higher + res.bandCounts.highest} zones in the Higher/Highest band${live ? `; simulated flooded area ${live.floodedHa.toFixed(1)} ha at the current time` : ""}.`;
 
   const ask = async (text: string) => {
     const query = text.trim(); if (!query || busy) return;

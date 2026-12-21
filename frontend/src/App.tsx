@@ -3,6 +3,7 @@ import { loadBaselineWater, loadDataset } from "./scenarios/engine/dataset";
 import { scenarioFromHash } from "./scenarios/engine/share";
 import { useStore } from "./store";
 import { Header } from "./components/Header";
+import { StageBar } from "./components/StageBar";
 import { ScenarioPanel } from "./scenarios/ScenarioPanel";
 import { Twin3D } from "./maps/twin3d/Twin3D";
 import { Timeline } from "./dashboard/timeline/Timeline";
@@ -12,6 +13,10 @@ import { advance, depthAtPlayhead, statsAtPlayhead } from "./maps/twin3d/sim/sim
 import { computeLive } from "./maps/twin3d/sim/liveStats";
 import { api } from "./components/api/client";
 import { useT } from "./components/i18n/i18n";
+import { Welcome } from "./components/Welcome";
+import { AnswerBar } from "./dashboard/AnswerBar";
+import { CitizenPage } from "./civic/CitizenPage";
+import { DeskPage } from "./civic/DeskPage";
 
 // The 2D map is the only code that needs maplibre-gl (a large library), and the app opens on the 3D view, so the map
 // loads on demand. Once the app is up it is fetched quietly in the background, so switching views is still instant.
@@ -34,15 +39,25 @@ export function App() {
   const ds = useStore((s) => s.ds);
   const error = useStore((s) => s.error);
   const view = useStore((s) => s.view);
+  const apiOnline = useStore((s) => s.apiOnline);
+  const page = useStore((s) => s.page);
 
   useEffect(() => {
     Promise.all([loadDataset(), loadBaselineWater()]).then(([d, bw]) => {
       useStore.getState().init(d, bw);
       const shared = scenarioFromHash(window.location.hash, d);   // a shared link opens its scenario
-      if (shared) useStore.getState().applyScenario(shared);
+      if (shared) { useStore.getState().enterApp(); useStore.getState().applyScenario({ ...shared, source: { kind: "shared" } }); }
     }).catch((e) => useStore.setState({ error: String(e.message ?? e) }));
     api.health().then(() => useStore.getState().setApiOnline(true)).catch(() => useStore.getState().setApiOnline(false));
   }, []);
+
+  // resident reports: fetched when the working screen opens, then every minute while it stays open
+  useEffect(() => {
+    if (page !== "app") return;
+    void useStore.getState().loadReports();
+    const id = window.setInterval(() => void useStore.getState().loadReports(), 60000);
+    return () => clearInterval(id);
+  }, [page]);
 
   // warm the 2D map chunk once the app is showing, off the critical path
   useEffect(() => {
@@ -78,23 +93,34 @@ export function App() {
   if (error) return <div className="boot error"><h2>PRITHVI AI</h2><p>{error}</p></div>;
   if (!ds) return <div className="boot"><div className="spinner" /><p>{t("app.loading")}</p></div>;
   return (
-    <div className="app">
+    <div className={`app on-${page}`}>
+      <button className="skip" onClick={() => document.getElementById("results")?.focus()}>{t("a11y.skip")}</button>
       <Header />
-      <main className="main">
-        <ScenarioPanel />
-        <section className="center">
-          <div className="stage">
-            <ViewBoundary resetKey={view}>
-              <Suspense fallback={<div className="boot"><div className="spinner" /></div>}>
-                {view === "3d" ? <Twin3D /> : view === "map" ? <MapView /> : <CompareView />}
-              </Suspense>
-            </ViewBoundary>
-          </div>
-          <Timeline />
-        </section>
-        <RightPanel />
-      </main>
-      <div className="disclaimer">{t("disclaimer")}</div>
+      {page === "home" ? <Welcome /> : page === "report" ? <CitizenPage /> : page === "desk" ? <DeskPage /> : (
+        <>
+          <AnswerBar />
+          <main className="main">
+            <ScenarioPanel />
+            <section className="center">
+              <StageBar />
+              <div className="stage">
+                <ViewBoundary resetKey={view}>
+                  <Suspense fallback={<div className="boot"><div className="spinner" /></div>}>
+                    {view === "3d" ? <Twin3D /> : view === "map" ? <MapView /> : <CompareView />}
+                  </Suspense>
+                </ViewBoundary>
+              </div>
+              <Timeline />
+            </section>
+            <RightPanel />
+          </main>
+        </>
+      )}
+      <footer className="footer">
+        <p className="disclaimer">{t("disclaimer")}</p>
+        <span title={t("api.hint")}>{apiOnline ? t("api.online") : t("api.local")}</span>
+        <span>{t("foot.data", { d: ds.meta.generated_at.slice(0, 10) })}</span>
+      </footer>
     </div>
   );
 }

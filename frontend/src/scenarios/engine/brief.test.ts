@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { buildBrief, briefText, certainty, nearestStreet, rangeCases } from "./brief";
-import { BASELINE, evaluate } from "./risk";
+import { isPlace, BASELINE, evaluate } from "./risk";
 import { stepStorm } from "../../maps/twin3d/sim/storm";
 import type { Dataset, Scenario } from "./types";
 
@@ -61,7 +61,8 @@ describe("sure / maybe is consistent with the current score", () => {
       const water = stage === "final" ? ds.zones.zones.map((_, k) => ((k * 37) % 100) / 100) : undefined;
       const res = evaluate(ds, s, water ? { water } : undefined);
       const c = certainty(ds, rangeCases(s), res);
-      for (const z of res.zones) if (z.band === "higher" || z.band === "highest") expect(c.get(z.id)).not.toBe("no");
+      for (const [k, z] of res.zones.entries()) if (isPlace(ds.zones.zones[k]) && (z.band === "higher" || z.band === "highest")) expect(c.get(z.id)).not.toBe("no");
+      for (const z of ds.zones.zones) if (!isPlace(z)) expect(c.get(z.id)).toBe("no");
     }
   });
   it("keeps the current case inside forecast brackets", () => {

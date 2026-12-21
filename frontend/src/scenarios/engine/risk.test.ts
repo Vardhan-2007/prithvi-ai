@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { zoneIdAt } from "./dataset";
 import {
   BASELINE, BAND_THRESHOLDS, PUMP_COUNT, WEIGHTS, bandOf, choosePumpSites, delta, evaluate, exposureSummary, indexColor,
-  inletOrder, isFlagged, rainfallFactor, rankPriority, resolveInletOpen,
+  inletOrder, isFlagged, isPlace, rainfallFactor, rankPriority, resolveInletOpen,
 } from "./risk";
 import { loadTestDataset } from "./testUtils";
 import type { Scenario } from "./types";
@@ -193,6 +193,13 @@ describe("exposure and priority", () => {
     expect(p).toEqual([...p].sort((a, b) => b - a));
     for (const t of top) expect(t.topFactor).not.toBe("rainfall");
     expect(rankPriority(ds, heavy, 3)).toHaveLength(3);
+  });
+
+  it("never ranks or gives a pump to a zone with no building, road or facility", () => {
+    const empty = new Set(ds.zones.zones.filter((z) => !isPlace(z)).map((z) => z.id));
+    expect(empty.size).toBeGreaterThan(0);
+    for (const t of rankPriority(ds, heavy, ds.zones.zones.length)) expect(empty.has(t.zone.id)).toBe(false);
+    for (const s of choosePumpSites(ds, heavy)) expect(empty.has(s.zoneId)).toBe(false);
   });
 });
 

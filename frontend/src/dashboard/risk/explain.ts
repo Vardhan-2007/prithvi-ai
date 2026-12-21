@@ -3,7 +3,7 @@ import { tr } from "../../components/i18n/i18n";
 import type { Lang } from "../../components/i18n/i18n";
 
 /** Plain-language reasons behind a zone's score (EN / Telugu). Every sentence is derived from the numbers. */
-export function explainZone(lang: Lang, z: Zone, r: ZoneResult, base: ZoneResult, sc: Scenario, intensity: number, stage: ScoreStage = "provisional"): string[] {
+export function explainZone(lang: Lang, z: Zone, r: ZoneResult, base: ZoneResult | null, sc: Scenario, intensity: number, stage: ScoreStage = "provisional"): string[] {
   const t = (k: string, p?: Record<string, string | number>) => tr(lang, k, p);
   const out: string[] = [];
   const lvl = (v: number) => (v >= 0.66 ? "high" : v <= 0.33 ? "low" : "mid");
@@ -18,7 +18,10 @@ export function explainZone(lang: Lang, z: Zone, r: ZoneResult, base: ZoneResult
     open: r.openInlets, total: r.totalInlets, cap: Math.round(r.drainCapacity * 100), v: r.factors.drainage.toFixed(2),
   }));
   out.push(t("why.exposure", { b: z.n_buildings, road: Math.round(z.road_m), fac: z.facilities.health + z.facilities.emergency + z.facilities.shelter }));
-  const d = r.index - base.index;
-  out.push(t(Math.abs(d) < 0.05 ? "why.delta.none" : d > 0 ? "why.delta.up" : "why.delta.down", { d: Math.abs(d).toFixed(1), base: base.index.toFixed(1) }));
+  if (!base) out.push(t("why.delta.na"));   // no baseline at this scoring stage: say so instead of comparing across stages
+  else {
+    const d = r.index - base.index;
+    out.push(t(Math.abs(d) < 0.05 ? "why.delta.none" : d > 0 ? "why.delta.up" : "why.delta.down", { d: Math.abs(d).toFixed(1), base: base.index.toFixed(1) }));
+  }
   return out;
 }

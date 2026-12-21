@@ -4,6 +4,50 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed (20 December 2026): screen redesign
+- A Home page states the problem and draws the pilot area from the dataset; a shared scenario link skips it.
+- A bar above the working screen gives the readiness stage, the number of places and where to start; squares on the same street are folded into one name.
+- The 3D view shows street names, numbered pins on the places to check first and the mapped canals and ponds, with greener ground.
+- Scenario presets are cards showing rain, duration and blockage; *Heavy + 25% blocked* is now *Heavy rain*.
+- A zone with nothing named within 150 m is described as near a street up to 300 m away.
+- *How to use*: eight steps in English or Telugu.
+
+### Changed (20 December 2026): after a strict review
+- Zones with no mapped building, road or key facility are no longer ranked, listed for action, given a pump or counted by the money plan.
+- "Sure" and "maybe" are now "all cases" and "heavy case only": they compare scenarios and are not a claim of accuracy.
+- The assistant states the replay result (0 hits) when asked how accurate the model is.
+- Drain jobs say the drain points are assumed.
+
+### Fixed (20 December 2026): after a strict review
+- A shared link could show any text as the scenario name; only the app's own names are kept now.
+- MapLibre upgraded from 4.7 to 5.24 (critical XSS advisory); map popups are built from text, not HTML.
+- NaN or Infinity in a request returned a server error; it is now refused with 422.
+- OpenStreetMap is credited in the footer on every view.
+
+### Added (20 December 2026): optional AI draft note (IBM Granite)
+- Control Room can ask IBM Granite (watsonx.ai) to word a short note for ward staff from the figures on screen. Off unless the server has a key (`docs/ai-setup.md`).
+- The browser sends numbers and ids only; a draft with an unknown number or evacuation advice is not shown; at most 12 drafts in 10 minutes per server.
+
+### Changed (20 December 2026): interface redesign
+- Flat government-style look after the rules of UX4G: light by default, one navy brand colour, no gradients, 4 px corners; a dark view is still available.
+- Three numbered steps (choose the storm, see where water goes, decide and act); nine tabs grouped into five sections; Run button always in view.
+- View switch, storm name and clock moved to a bar above the map; engine status and data date moved to the footer.
+- 3D view is now a daylight model; water depth in four blue classes; risk from pale yellow to dark red; change in blue and red.
+- 2D map has a key for its dots.
+
+### Fixed (20 December 2026)
+- 2D map "change" view coloured increases with the risk-score scale; it now has its own blue to red scale.
+
+### Added (20 December 2026)
+- **Control Room** tab (opens first): readiness stage from IMD rain classes (our own planning rule), action list with team, name and status, Excel (CSV) download, possible shelter buildings, emergency numbers.
+- **Draft alert** in CAP 1.2, English and Telugu; always "Draft" and "Restricted", never sent.
+- **Officer brief** carries a reference number, the preparer's name and designation, and signature lines.
+- **Light view** and **larger text**, a skip link and visible keyboard focus.
+- **Replay** shows what random picks of the same number of zones would hit.
+
+### Fixed (20 December 2026)
+- 2D map: the mapped-drains layer was rejected by MapLibre (dash pattern cannot vary by feature).
+
 ### Added (November 2026)
 - **Live mode:** real ECMWF ensemble rain (low / likely / high) and a forecast alert line; ground wetness and tide from Open-Meteo.
 - **Score follows the water:** after the flood run the index switches to the simulated water (final stage).

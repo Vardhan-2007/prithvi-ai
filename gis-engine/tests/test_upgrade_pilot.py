@@ -8,8 +8,8 @@ import pytest
 from processing import upgrade_pilot as up
 
 ROOT = Path(__file__).resolve().parents[2]
-DS = json.loads((ROOT / "data" / "processed" / "pilot_kakinada_01.json").read_text())
-REPORTS = json.loads((ROOT / "data" / "validation" / "observed_waterlogging.json").read_text())["reports"]
+DS = json.loads((ROOT / "data" / "processed" / "pilot_kakinada_01.json").read_text(encoding="utf-8"))
+REPORTS = json.loads((ROOT / "data" / "validation" / "observed_waterlogging.json").read_text(encoding="utf-8"))["reports"]
 
 
 def samples_from_dataset(n=21):
@@ -74,8 +74,8 @@ def test_command_line_end_to_end_with_stubbed_downloads(tmp_path, monkeypatch, c
     proc, web, val = tmp_path / "processed", tmp_path / "web", tmp_path / "validation"
     for d in (proc, web, val):
         d.mkdir()
-    (proc / "pilot_kakinada_01.json").write_text(json.dumps(DS))
-    (val / "observed_waterlogging.json").write_text(json.dumps({"reports": REPORTS}))
+    (proc / "pilot_kakinada_01.json").write_text(json.dumps(DS), encoding="utf-8")
+    (val / "observed_waterlogging.json").write_text(json.dumps({"reports": REPORTS}), encoding="utf-8")
     monkeypatch.setattr(up, "PROCESSED", proc); monkeypatch.setattr(up, "WEB_PUBLIC", web); monkeypatch.setattr(up, "VALIDATION", val)
     monkeypatch.setattr(up, "fetch_glo30_samples", lambda refresh: {**samples_from_dataset(56), "retrieved_at": "test"})
     monkeypatch.setattr(up, "fetch_osm_drains", lambda refresh: (up.parse_drains(RAW_DRAINS), "test"))
@@ -84,11 +84,11 @@ def test_command_line_end_to_end_with_stubbed_downloads(tmp_path, monkeypatch, c
     monkeypatch.setattr(up, "replay_day", lambda ds, rain, reports, day: {"hits": 0, "n": 1, "flagged": 0, "rain_mm": sum(rain), "has_drains": "drains" in ds})
     assert up.main(["--dem", "glo30", "--drains"]) == 0
     assert not (web / "pilot_kakinada_01.json").exists()          # nothing written without --apply
-    check = json.loads((val / "upgrade_check.json").read_text())
+    check = json.loads((val / "upgrade_check.json").read_text(encoding="utf-8"))
     assert [d["date"] for d in check["days"]] == ["2026-06-28", "2026-11-02", "2026-11-03"]
     assert all(d["candidate"]["has_drains"] and not d["current"]["has_drains"] for d in check["days"])
     assert up.main(["--dem", "glo30", "--drains", "--apply", "--no-replay"]) == 0
-    new = json.loads((web / "pilot_kakinada_01.json").read_text())
-    assert new == json.loads((proc / "pilot_kakinada_01.json").read_text()) and len(new["drains"]) == 2
+    new = json.loads((web / "pilot_kakinada_01.json").read_text(encoding="utf-8"))
+    assert new == json.loads((proc / "pilot_kakinada_01.json").read_text(encoding="utf-8")) and len(new["drains"]) == 2
     assert next(L for L in new["layers"] if L["id"] == "dem")["source_name"].startswith("Copernicus GLO-30")
-    assert (proc / "layers.yaml").read_text().count("- id:") == len(new["layers"])
+    assert (proc / "layers.yaml").read_text(encoding="utf-8").count("- id:") == len(new["layers"])

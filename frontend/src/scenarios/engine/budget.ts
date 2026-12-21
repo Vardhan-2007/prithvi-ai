@@ -4,7 +4,8 @@
 // Costs are PLACEHOLDERS the user can edit; they are not quotes. Risk uses the instant (provisional) index, because a
 // flood run per candidate action would take minutes. "Harm" = sum over zones of how far the index is above the
 // Moderate threshold, weighted by exposure (people, roads, facilities), so moving a busy zone down counts more.
-import { BAND_THRESHOLDS, evaluate, isFlagged, PUMP_COUNT } from "./risk";
+// Zones with nothing mapped in them count for nothing, so no money is advised for protecting empty land.
+import { BAND_THRESHOLDS, evaluate, isFlagged, isPlace, PUMP_COUNT } from "./risk";
 import type { Dataset, Scenario, ScenarioResult } from "./types";
 
 export const DEFAULT_COSTS = { clearInr: 15000, pumpInr: 40000 };   // per inlet desilted; per pump per event (assumed)
@@ -15,7 +16,7 @@ export interface BudgetPoint { cost: number; flagged: number; harm: number; acti
 
 export function harmOf(ds: Dataset, res: ScenarioResult): number {
   let h = 0;
-  res.zones.forEach((z, k) => { h += Math.max(0, z.index - BAND_THRESHOLDS.moderate) * (0.6 + 0.4 * ds.zones.zones[k].exposure); });
+  res.zones.forEach((z, k) => { const zone = ds.zones.zones[k]; if (isPlace(zone)) h += Math.max(0, z.index - BAND_THRESHOLDS.moderate) * (0.6 + 0.4 * zone.exposure); });
   return h;
 }
 const flaggedOf = (res: ScenarioResult) => res.zones.filter(isFlagged).length;
