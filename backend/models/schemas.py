@@ -56,3 +56,4 @@ class ScenarioRequest(BaseModel):
 class AssistantRequest(BaseModel):
     query: str = Field(min_length=2, max_length=500)
     live_context: str | None = Field(default=None, max_length=700)
+    answer_language: Literal["en", "te"] = Field(default="en", description="language of a Granite answer; offline answers stay English")

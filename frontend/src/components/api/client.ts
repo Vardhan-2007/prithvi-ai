@@ -15,12 +15,19 @@ async function j<T>(path: string, init?: RequestInit, timeout = 4000): Promise<T
 }
 
 export interface Citation { n: number; doc_id: string; title: string; publisher: string; url: string; kind: string }
-export interface AssistantReply { answer: string; citations: Citation[]; abstained: boolean }
+export interface AssistantReply {
+  answer: string; citations: Citation[]; abstained: boolean;
+  // set by the API: "granite-rag" = IBM Granite on watsonx.ai wrote the answer from the cited sources; "extractive" = sentences copied from them
+  mode?: "granite-rag" | "extractive"; model_id?: string | null; answer_language?: "en" | "te";
+}
+export interface AiStatus { provider: "ibm-watsonx" | "local"; model_id: string | null }
 
 export const api = {
   health: () => j<{ status: string; version: string }>("/health", undefined, 1500),
-  assistant: (query: string, live_context?: string) =>
-    j<AssistantReply>("/api/v1/assistant/query", { method: "POST", body: JSON.stringify({ query, live_context }) }),
+  // generous timeout: a Granite answer (plus a translation step for Telugu) can take several seconds
+  assistant: (query: string, live_context?: string, answer_language: "en" | "te" = "en") =>
+    j<AssistantReply>("/api/v1/assistant/query", { method: "POST", body: JSON.stringify({ query, live_context, answer_language }) }, 30000),
+  aiStatus: () => j<AiStatus>("/api/v1/ai/status", undefined, 4000),
   // Live mode forecast; generous timeout because the free backend may be waking up
   forecast: (hours: number) => j<unknown>(`/api/v1/areas/pilot_kakinada_01/forecast?hours=${hours}`, undefined, 20000),
   replay: (date: string) => j<unknown>(`/api/v1/areas/pilot_kakinada_01/replay?date=${date}`, undefined, 25000),

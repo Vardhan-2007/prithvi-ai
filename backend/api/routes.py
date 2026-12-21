@@ -190,4 +190,6 @@ def explanation(zone_id: str, scenario_id: str | None = Query(default=None)):
 
 @router.post("/api/v1/assistant/query")
 def assistant_query(req: AssistantRequest):
-    return assistant.ask(req.query, req.live_context)
+    """Cited answer. With IBM watsonx.ai keys on the server: Granite RAG over the BM25 sources (mode=granite-rag);
+    otherwise, or on any watsonx failure, the extractive answer (mode=extractive)."""
+    return assistant.ask(req.query, req.live_context, req.answer_language)

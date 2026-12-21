@@ -370,8 +370,8 @@ export const STRINGS: Record<string, { en: string; te?: string }> = {
   "rt.disclaimer": { en: "Graph-based scenario analysis only. Not a certified safe route; do not use for navigation or dispatch.", te: "గ్రాఫ్ ఆధారిత దృశ్య విశ్లేషణ మాత్రమే. ధృవీకరించిన సురక్షిత మార్గం కాదు; నావిగేషన్ లేదా పంపకానికి వాడవద్దు." },
 
   "as.title": { en: "Evidence assistant", te: "సాక్ష్య సహాయకుడు" },
-  "as.note": { en: "Answers are assembled only from the loaded documents and cited. If the documents don't cover a question it says so.", te: "సమాధానాలు లోడ్ చేసిన పత్రాల నుండి మాత్రమే సేకరించి ఉటంకిస్తారు. పత్రాల్లో లేకపోతే అదే చెబుతుంది." },
-  "as.teNote": { en: "Telugu UI is shown; assistant text stays in the English source wording (translation needs human review).", te: "తెలుగు UI చూపబడుతోంది; సహాయకుడి సమాధానాలు ఆంగ్ల మూల పదాల్లోనే ఉంటాయి (అనువాదానికి మానవ సమీక్ష అవసరం)." },
+  "as.note": { en: "Answers come only from the loaded documents and are cited. With IBM watsonx.ai connected, IBM Granite writes the answer from those documents; otherwise sentences are extracted from them directly. If the documents don't cover a question it says so.", te: "సమాధానాలు లోడ్ చేసిన పత్రాల నుండి మాత్రమే వస్తాయి, ఉటంకింపులతో. IBM watsonx.ai కనెక్ట్ అయితే IBM Granite ఆ పత్రాల నుండి సమాధానం రాస్తుంది; లేకపోతే వాక్యాలు నేరుగా పత్రాల నుండి తీసుకుంటారు. పత్రాల్లో లేకపోతే అదే చెబుతుంది." },
+  "as.teNote": { en: "Telugu UI is shown. With IBM Granite connected, answers are written in Telugu by the model (machine-generated; review before official use). Offline answers stay in the English source wording.", te: "తెలుగు UI చూపబడుతోంది. IBM Granite కనెక్ట్ అయితే సమాధానాలు మోడల్ తెలుగులో రాస్తుంది (యంత్రం రాసినది; అధికారిక వినియోగానికి ముందు సమీక్షించండి). ఆఫ్‌లైన్ సమాధానాలు ఆంగ్ల మూల పదాల్లోనే ఉంటాయి." },
   "as.q1": { en: "What does the risk index mean?", te: "ప్రమాద సూచిక అంటే ఏమిటి?" },
   "as.q2": { en: "What does drainage blockage mean here?", te: "ఇక్కడ డ్రైనేజీ అడ్డంకి అంటే ఏమిటి?" },
   "as.q3": { en: "Can I trust the water depth in the 3D view?", te: "3D వీక్షణలో నీటి లోతును నమ్మవచ్చా?" },
@@ -380,9 +380,10 @@ export const STRINGS: Record<string, { en: string; te?: string }> = {
   "as.placeholder": { en: "Ask about the method, data, or general flood preparedness…", te: "పద్ధతి, డేటా లేదా సాధారణ వరద సన్నద్ధత గురించి అడగండి…" },
   "as.ask": { en: "Ask", te: "అడగండి" },
   "as.abstained": { en: "No supporting document found", te: "మద్దతు పత్రం దొరకలేదు" },
-  "as.extractive": { en: "Extractive answer from cited documents", te: "ఉటంకించిన పత్రాల నుండి సారాంశ సమాధానం" },
   "as.viaApi": { en: "via FastAPI", te: "FastAPI ద్వారా" },
   "as.viaLocal": { en: "via in-browser retrieval", te: "బ్రౌజర్ రిట్రీవల్ ద్వారా" },
+  "as.granite": { en: "Answered by IBM Granite on watsonx.ai (RAG, cited) · {model}", te: "IBM watsonx.ai పై IBM Granite సమాధానం (RAG, ఉటంకింపులతో) · {model}" },
+  "as.offline": { en: "Offline extractive answer", te: "ఆఫ్‌లైన్ సారాంశ సమాధానం" },
 
   "dt.limits": { en: "Limitations — please read", te: "పరిమితులు — దయచేసి చదవండి" },
   "dt.l1": { en: "The risk index is a relative score, not a flood probability and not a depth.", te: "ప్రమాద సూచిక సాపేక్ష స్కోర్ మాత్రమే; వరద సంభావ్యత లేదా లోతు కాదు." },
