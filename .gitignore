@@ -12,3 +12,6 @@ dist/
 node_modules/
 docs/demo/*.mp4
 docs/demo/*.srt
+
+# ESP32 sensor secrets (copy secrets.example.h)
+hardware/**/secrets.h

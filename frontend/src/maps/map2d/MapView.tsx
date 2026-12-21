@@ -60,7 +60,7 @@ export function MapView() {
     if (import.meta.env.DEV) (window as unknown as { __map: MLMap }).__map = m; // dev-only debugging handle
     m.on("load", () => {
       const empty: FeatureCollection = { type: "FeatureCollection", features: [] };
-      for (const id of ["zones", "flood", "roads", "drains", "facilities", "inlets", "buildings"]) m.addSource(id, { type: "geojson", data: empty });
+      for (const id of ["zones", "flood", "roads", "drains", "facilities", "inlets", "buildings", "sensors"]) m.addSource(id, { type: "geojson", data: empty });
       m.addLayer({ id: "zones-fill", type: "fill", source: "zones", paint: { "fill-color": ["interpolate", ["linear"], ["get", "v"], -10, "#14b8a6", 0, "#0e3a4a", 35, "#2dd4bf", 48, "#facc15", 60, "#fb923c", 80, "#ef4444"], "fill-opacity": 0.55 } });
       m.addLayer({ id: "zones-line", type: "line", source: "zones", paint: { "line-color": "#0b1220", "line-width": 0.6, "line-opacity": 0.6 } });
       m.addLayer({ id: "buildings-fill", type: "fill-extrusion", source: "buildings", paint: { "fill-extrusion-color": "#a3afc4", "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.72 } });
@@ -68,6 +68,8 @@ export function MapView() {
       m.addLayer({ id: "roads-line", type: "line", source: "roads", paint: { "line-color": "#e2e8f0", "line-opacity": 0.5, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.6, 18, 3] } });
       m.addLayer({ id: "drains-line", type: "line", source: "drains", paint: { "line-color": "#22d3ee", "line-opacity": 0.85, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1.2, 18, 4], "line-dasharray": ["case", ["get", "covered"], ["literal", [2, 2]], ["literal", [1, 0]]] } });
       m.addLayer({ id: "inlets-c", type: "circle", source: "inlets", paint: { "circle-radius": ["case", ["get", "sel"], 9, 4], "circle-color": ["case", ["!", ["get", "open"]], "#ef4444", ["==", ["get", "lvl"], "high"], "#f97316", ["==", ["get", "lvl"], "medium"], "#fbbf24", "#22d3ee"], "circle-stroke-color": ["case", ["get", "sel"], "#ffffff", "#0b1220"], "circle-stroke-width": ["case", ["get", "sel"], 3, 1] } });
+      // live drain sensors (IoT prototype): big ring, red when the sensor reports standing water (blocked); details in the Drains tab
+      m.addLayer({ id: "sensors-c", type: "circle", source: "sensors", paint: { "circle-radius": 11, "circle-color": ["case", ["get", "blocked"], "#ef4444", ["get", "stale"], "#64748b", "#22c55e"], "circle-opacity": 0.35, "circle-stroke-color": ["case", ["get", "blocked"], "#ef4444", "#ffffff"], "circle-stroke-width": 2.5 } });
       m.addLayer({ id: "fac-c", type: "circle", source: "facilities", paint: { "circle-radius": 6, "circle-color": ["match", ["get", "cat"], "health", "#ef4444", "emergency", "#f59e0b", "shelter", "#22c55e", "#94a3b8"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
       m.on("click", "inlets-c", (ev) => { const id = ev.features?.[0]?.properties?.id as string; if (id) { ev.originalEvent.stopPropagation(); useStore.getState().toggleInlet(id); } });
       m.on("click", "zones-fill", (ev) => { const id = ev.features?.[0]?.properties?.id as string; if (id && !ev.defaultPrevented) useStore.getState().selectZone(id); });
@@ -117,6 +119,11 @@ export function MapView() {
     if (!ready) return;
     (map.current!.getSource("inlets") as GeoJSONSource).setData({ type: "FeatureCollection", features: ds.inlets.map((inl, i) => ({ type: "Feature", properties: { id: inl.id, open: res.inletOpen[i], lvl: drainRisk ? statics[i].level : "", sel: inl.id === selInlet }, geometry: { type: "Point", coordinates: xyToLonLat(ds, inl.x, inl.y) } })) });
   }, [ready, ds, res.inletOpen, drainRisk, selInlet, statics]);
+  const sensorRows = useStore((s) => s.sensors.rows);
+  useEffect(() => {
+    if (!ready) return;
+    (map.current!.getSource("sensors") as GeoJSONSource).setData({ type: "FeatureCollection", features: sensorRows.map((r) => ({ type: "Feature", properties: { id: r.sensor_id, inlet: r.inlet_id, blocked: r.blocked, stale: r.stale, level: r.water_level_cm.toFixed(0) }, geometry: { type: "Point", coordinates: r.lonlat } })) });
+  }, [ready, sensorRows]);
   useEffect(() => {   // centre the map on the drain picked in the Drains tab
     if (!ready || !selInlet) return;
     const inl = ds.inlets.find((q) => q.id === selInlet); if (!inl) return;

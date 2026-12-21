@@ -33,21 +33,36 @@ def _sentences(text: str, n: int) -> str:
     return " ".join(parts[:n])
 
 
+def cite(ch: dict, n: int) -> dict:
+    return {"n": n, "doc_id": ch["doc_id"], "title": ch["title"], "publisher": ch["publisher"], "url": ch["url"], "kind": ch["kind"]}
+
+
+def is_safety_question(query: str) -> bool:
+    return bool(SAFETY_RE.search(query))
+
+
+def safety_reply(index: BM25Index) -> dict:
+    official = next((c for c in index.chunks if c["doc_id"] == "doc-official"), None)
+    return {"answer": SAFETY, "citations": [cite(official, 1)] if official else [], "abstained": True}
+
+
+def retrieve(index: BM25Index, query: str, k: int = 3) -> list[tuple[float, float, dict]]:
+    """BM25 hits that clear the relevance gate (score and query-word coverage). Empty -> the assistant abstains."""
+    return [h for h in index.search(query, k) if h[0] >= MIN_SCORE and h[1] >= MIN_COVERAGE]
+
+
 def answer_query(index: BM25Index, query: str, live_context: str | None = None, k: int = 3) -> dict:
     """Extractive, cited answer. Returns {answer, citations, abstained}."""
-    if SAFETY_RE.search(query):
-        official = next((c for c in index.chunks if c["doc_id"] == "doc-official"), None)
-        cites = [{"n": 1, "doc_id": official["doc_id"], "title": official["title"], "publisher": official["publisher"],
-                  "url": official["url"], "kind": official["kind"]}] if official else []
-        return {"answer": SAFETY, "citations": cites, "abstained": True}
-    hits = [h for h in index.search(query, k) if h[0] >= MIN_SCORE and h[1] >= MIN_COVERAGE]
+    if is_safety_question(query):
+        return safety_reply(index)
+    hits = retrieve(index, query, k)
     if not hits:
         return {"answer": ABSTAIN, "citations": [], "abstained": True}
     seen, cites, lines = {}, [], []
     for _score, _cov, ch in hits[:2]:
         if ch["doc_id"] not in seen:
             seen[ch["doc_id"]] = len(cites) + 1
-            cites.append({"n": len(cites) + 1, "doc_id": ch["doc_id"], "title": ch["title"], "publisher": ch["publisher"], "url": ch["url"], "kind": ch["kind"]})
+            cites.append(cite(ch, len(cites) + 1))
         lines.append(f"{_sentences(ch['text'], 3)} [{seen[ch['doc_id']]}]")
     if live_context and re.search(r"\b(this|current|now|selected)\b", query.lower()):
         lines.append(f"Current scenario (live from the app): {live_context}")

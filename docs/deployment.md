@@ -43,6 +43,18 @@ The repo ships a `Dockerfile` (built from the repository root, because the API r
 4. In your **frontend host's** settings add `VITE_API_URL=https://<your-api>.onrender.com` and **redeploy** (it is baked in at build time).
 5. Open the site: the header should say **API online**, and assistant answers end with "via FastAPI".
 
+**Optional IBM watsonx.ai and drain sensors.** In Render → your service → **Environment**, add (values are never committed; `render.yaml` lists the keys with `sync: false`):
+
+| Key | Value |
+|---|---|
+| `WATSONX_APIKEY` | IBM Cloud API key (IBM Cloud → Manage → Access (IAM) → API keys) |
+| `WATSONX_PROJECT_ID` | watsonx.ai project id (project → Manage → General). The project needs an associated watsonx.ai Runtime service. |
+| `WATSONX_URL` | only if the project isn't in Dallas, e.g. `https://eu-de.ml.cloud.ibm.com` |
+| `WATSONX_MODEL_ID` | only to change the default `ibm/granite-4-h-small` |
+| `SENSOR_TOKEN` | any long random string; the same value goes in the ESP32 `secrets.h` or `SENSOR_TOKEN` for `scripts/fake_sensor.py` |
+
+Save; Render redeploys. Check `https://<your-api>.onrender.com/api/v1/ai/status` → `{"provider":"ibm-watsonx",…}`. Values in `sync: false` entries are only prompted when a Blueprint is first created, so for an existing service add them by hand. Details: [ibm-integration.md](ibm-integration.md).
+
 Run the same image locally: `docker build -t prithvi-api .` then `docker run -p 8000:8000 -e PRITHVI_CORS_ORIGINS=http://localhost:5173 prithvi-api`.
 
 What was checked: the API runs from exactly the files the image contains (`backend/`, `ai-engine/`, `data/processed/`); CORS answers only the configured origin; a production frontend built with `VITE_API_URL` shows *API online* and answers the assistant through the API; `simulate: true` takes ~8 s and a second concurrent request gets `429` instead of piling up. **Not checked:** the Docker image build itself and the Render deploy (run them once and check `/health`).

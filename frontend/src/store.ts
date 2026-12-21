@@ -9,8 +9,9 @@ import { graphFor, type LiveStats } from "./maps/twin3d/sim/liveStats";
 import { facilityNode, shortestPath } from "./scenarios/engine/routing";
 import { likeliestBlocked } from "./scenarios/engine/drains";
 import { getConditions, type ConditionsResult } from "./scenarios/engine/conditions";
+import { EMPTY_SENSOR_STATE, mergeSensorOverrides, type SensorMergeState, type SensorRow } from "./scenarios/engine/sensors";
 
-export type RightTab = "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "data";
+export type RightTab = "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "agent" | "data";
 export type MainView = "3d" | "map" | "compare";
 export type RiskLayer = "off" | "index" | "delta";
 
@@ -68,6 +69,7 @@ interface State {
   speed: number;
   routeFrom: string | null; routeTo: string | null; routeThreshold: number;
   apiOnline: boolean | null;
+  sensors: { rows: SensorRow[]; thresholdCm: number | null; merge: SensorMergeState };
   simRunKey: number;
   live: LiveStats | null;
   setLive(l: LiveStats): void;
@@ -96,6 +98,8 @@ interface State {
   setSpeed(s: number): void;
   setRoute(p: { routeFrom?: string | null; routeTo?: string | null; routeThreshold?: number }): void;
   setApiOnline(b: boolean): void;
+  /** latest drain-sensor readings from the API: a fresh "blocked" sensor blocks its inlet (user overrides win) */
+  setSensors(rows: SensorRow[], thresholdCm: number): void;
   restart(): void;
 }
 
@@ -107,7 +111,7 @@ export const useStore = create<State>((set, get) => ({
   ds: null, error: null, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null,
   selectedZoneId: null, selectedInletId: null, tab: "overview", view: "3d",
   layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, drainRisk: false },
-  playing: true, speed: 600, routeFrom: null, routeTo: null, routeThreshold: 0.25, apiOnline: null, simRunKey: 0, live: null,
+  playing: true, speed: 600, routeFrom: null, routeTo: null, routeThreshold: 0.25, apiOnline: null, sensors: { rows: [], thresholdCm: null, merge: EMPTY_SENSOR_STATE }, simRunKey: 0, live: null,
   setLive: (live) => set({ live }),
   liveMode: { on: false, hours: 24, status: "idle", forecast: null, caseKey: "likely", error: null },
   conditions: { status: "idle", date: null, data: null },
@@ -248,6 +252,12 @@ export const useStore = create<State>((set, get) => ({
   setSpeed(s) { simData.speed = s; set({ speed: s }); },
   setRoute: (p) => set(p as Partial<State>),
   setApiOnline: (b) => set({ apiOnline: b }),
+  setSensors(rows, thresholdCm) {
+    const { ds, scenario, sensors } = get(); if (!ds) return;
+    const m = mergeSensorOverrides(scenario.overrides, rows, sensors.merge, new Set(ds.inlets.map((i) => i.id)));
+    set({ sensors: { rows, thresholdCm, merge: m.state } });
+    if (m.changed && get().result) { get().patchScenario({ overrides: m.overrides }); get().restart(); }
+  },
 
   restart() {
     const { ds, scenario } = get(); if (!ds || !get().result) return;

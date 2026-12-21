@@ -3,6 +3,7 @@ import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { api, type AssistantReply } from "../../components/api/client";
 import { localAnswer } from "./localRetrieval";
+import { answerBadge } from "./badge";
 
 interface Turn { q: string; a: AssistantReply; via: "api" | "local" }
 const SUGGEST = ["q1", "q2", "q3", "q4", "q5"];
@@ -21,7 +22,7 @@ export function AssistantTab() {
     const query = text.trim(); if (!query || busy) return;
     setBusy(true); setQ("");
     let reply: AssistantReply, via: "api" | "local" = "api";
-    try { reply = await api.assistant(query, ctx); } catch { via = "local"; reply = await localAnswer(query, ctx); }
+    try { reply = await api.assistant(query, ctx, lang); } catch { via = "local"; reply = await localAnswer(query, ctx); }
     setTurns((p) => [...p, { q: query, a: reply, via }]); setBusy(false);
     setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 50);
   };
@@ -43,7 +44,10 @@ export function AssistantTab() {
               <div key={c.doc_id}>[{c.n}] {c.url.startsWith("http") ? <a href={c.url} target="_blank" rel="noreferrer">{c.title}</a> : <span>{c.title}</span>}<small> — {c.publisher}</small></div>
             ))}</div>
           ) : null}
-          <div className="muted small">{x.a.abstained ? t("as.abstained") : t("as.extractive")} · {x.via === "api" ? t("as.viaApi") : t("as.viaLocal")}</div>
+          <div className="muted small">
+            {x.a.abstained ? <>{t("as.abstained")} · </> : null}
+            <strong>{(() => { const b = answerBadge(x.a); return t(b.key, b.params); })()}</strong> · {x.via === "api" ? t("as.viaApi") : t("as.viaLocal")}
+          </div>
         </section>
       ))}
       <div ref={end} />
