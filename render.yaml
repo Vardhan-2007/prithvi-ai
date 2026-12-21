@@ -12,3 +12,15 @@ services:
     envVars:
       - key: PRITHVI_CORS_ORIGINS
         sync: false   # you enter this in the Render dashboard, e.g. https://prithvi-ai.vercel.app
+      # IBM watsonx.ai (optional). Leave unset and the assistant and agent use the local engines (extractive answers, offline plan).
+      - key: WATSONX_APIKEY
+        sync: false   # IBM Cloud API key (secret)
+      - key: WATSONX_PROJECT_ID
+        sync: false   # watsonx.ai project id (or set WATSONX_SPACE_ID instead)
+      - key: WATSONX_URL
+        sync: false   # optional; default https://us-south.ml.cloud.ibm.com (must match the project's region)
+      - key: WATSONX_MODEL_ID
+        sync: false   # optional; default ibm/granite-4-h-small
+      # IoT drain sensors (optional). Leave unset and sensor ingest is off (503).
+      - key: SENSOR_TOKEN
+        sync: false   # shared secret the ESP32 / scripts/fake_sensor.py send in X-Sensor-Token

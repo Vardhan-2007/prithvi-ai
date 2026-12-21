@@ -22,6 +22,23 @@
     }
    }
   },
+  "/api/v1/ai/status": {
+   "get": {
+    "summary": "Ai Status",
+    "description": "Which AI provider answers: IBM watsonx.ai (keys set on the server) or the local engines. Never returns secrets.",
+    "operationId": "ai_status_api_v1_ai_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/areas": {
    "get": {
     "summary": "Areas",
@@ -448,6 +465,7 @@
   "/api/v1/assistant/query": {
    "post": {
     "summary": "Assistant Query",
+    "description": "Cited answer. With IBM watsonx.ai keys on the server: Granite RAG over the BM25 sources (mode=granite-rag);\notherwise, or on any watsonx failure, the extractive answer (mode=extractive).",
     "operationId": "assistant_query_api_v1_assistant_query_post",
     "requestBody": {
      "content": {
@@ -480,10 +498,253 @@
      }
     }
    }
+  },
+  "/api/v1/agent/run": {
+   "post": {
+    "summary": "Agent Run",
+    "description": "Flood Ops agent morning check: forecast -> one flood-model run -> top zones -> brief -> DEMO alert log.\nIBM Granite tool calling when watsonx keys are set on the server, otherwise a fixed offline plan. Returns the step trace.",
+    "operationId": "agent_run_api_v1_agent_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AgentRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/agent/alerts": {
+   "get": {
+    "summary": "Agent Alerts",
+    "description": "DEMO alert log written by the agent's notify tool. Nothing here was sent as SMS or any other message.",
+    "operationId": "agent_alerts_api_v1_agent_alerts_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/scenarios/{sid}/top_zones": {
+   "get": {
+    "summary": "Scenario Top Zones",
+    "description": "Highest-index zones of a scenario with nearest street, nearby facilities, blocked proxy inlets and the main reason\n(the agent's top_zones tool, also used by the watsonx Orchestrate tool spec).",
+    "operationId": "scenario_top_zones_api_v1_scenarios__sid__top_zones_get",
+    "parameters": [
+     {
+      "name": "sid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sid"
+      }
+     },
+     {
+      "name": "n",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 8,
+       "minimum": 1,
+       "default": 5,
+       "title": "N"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/agent/notify": {
+   "post": {
+    "summary": "Agent Notify",
+    "description": "DEMO ONLY: add an alert to the in-app log (the agent's notify tool). No SMS or message is sent.",
+    "operationId": "agent_notify_api_v1_agent_notify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NotifyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sensors/reading": {
+   "post": {
+    "summary": "Sensor Reading",
+    "description": "Water level at a drain inlet from an IoT sensor (shared secret in X-Sensor-Token, set by SENSOR_TOKEN on the server).\nA fresh reading at or above the threshold marks the inlet blocked in the next scenario.",
+    "operationId": "sensor_reading_api_v1_sensors_reading_post",
+    "parameters": [
+     {
+      "name": "x-sensor-token",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "X-Sensor-Token"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SensorReading"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sensors": {
+   "get": {
+    "summary": "Sensor List",
+    "description": "Latest reading per sensor, with the inlet's position, whether it counts as blocked, and whether it is stale.",
+    "operationId": "sensor_list_api_v1_sensors_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
   "schemas": {
+   "AgentRequest": {
+    "properties": {
+     "area_id": {
+      "type": "string",
+      "title": "Area Id",
+      "default": "pilot_kakinada_01"
+     },
+     "hours": {
+      "type": "integer",
+      "enum": [
+       24,
+       48,
+       72
+      ],
+      "title": "Hours",
+      "default": 24
+     },
+     "language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "te"
+      ],
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "title": "AgentRequest"
+   },
    "AssistantRequest": {
     "properties": {
      "query": {
@@ -503,6 +764,16 @@
        }
       ],
       "title": "Live Context"
+     },
+     "answer_language": {
+      "type": "string",
+      "enum": [
+       "en",
+       "te"
+      ],
+      "title": "Answer Language",
+      "description": "language of a Granite answer; offline answers stay English",
+      "default": "en"
      }
     },
     "type": "object",
@@ -523,6 +794,28 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
+   },
+   "NotifyRequest": {
+    "properties": {
+     "ward": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Ward"
+     },
+     "message": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Message"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ward",
+     "message"
+    ],
+    "title": "NotifyRequest"
    },
    "RainfallScenario": {
     "properties": {
@@ -637,6 +930,22 @@
       "title": "Pumps",
       "default": false
      },
+     "soil_wetness": {
+      "type": "number",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Soil Wetness",
+      "description": "0 dry .. 1 saturated ground (assumed runoff effect)",
+      "default": 0.0
+     },
+     "sea_level_m": {
+      "type": "number",
+      "maximum": 5.0,
+      "minimum": -1.0,
+      "title": "Sea Level M",
+      "description": "tide + storm surge at the coast, m above mean sea level",
+      "default": 0.0
+     },
      "simulate": {
       "type": "boolean",
       "title": "Simulate",
@@ -649,6 +958,50 @@
      "rainfall_scenario"
     ],
     "title": "ScenarioRequest"
+   },
+   "SensorReading": {
+    "properties": {
+     "sensor_id": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "title": "Sensor Id"
+     },
+     "inlet_id": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Inlet Id"
+     },
+     "water_level_cm": {
+      "type": "number",
+      "maximum": 500.0,
+      "minimum": 0.0,
+      "title": "Water Level Cm",
+      "description": "standing water above the inlet's floor/grate, cm"
+     },
+     "ts": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ts",
+      "description": "device time (ISO 8601), optional; freshness uses server time"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sensor_id",
+     "inlet_id",
+     "water_level_cm"
+    ],
+    "title": "SensorReading"
    },
    "ValidationError": {
     "properties": {

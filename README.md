@@ -12,7 +12,7 @@ A real-time **3D flood-scenario twin** of a city neighbourhood: change the rain 
 ![Three.js](https://img.shields.io/badge/Three.js-WebGL-000000?logo=threedotjs&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776ab?logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-73%20Python%20%2B%2069%20web-brightgreen)
+![Tests](https://img.shields.io/badge/tests-160%20Python%20%2B%20143%20web-brightgreen)
 
 ![PRITHVI AI — 3D flood twin of central Kakinada](docs/images/01-overview-3d.jpg)
 
@@ -57,7 +57,9 @@ Built for **HackWithAditya 2026** — theme *Smart Infrastructure & Water*.
 | **Explainable risk index** | Per 100 m zone: an instant provisional score `100 × (0.30·T + 0.25·R + 0.25·D + 0.20·E)`, replaced by the final score `100 × (0.20·T + 0.15·D + 0.20·E + 0.45·W)` once the flood run finishes (W = simulated water in the zone), so the colours match the water. Click any zone to see each factor's weighted contribution, the baseline marker and plain-language reasons (English / Telugu). |
 | **Baseline vs scenario** | 3-panel **Compare** view (baseline · scenario · change), band counts, zones that moved up, and a live exposure overlay of roads and critical facilities. |
 | **Decision support** | Inspection **priority ranking**, an indicative **"drains most likely to block"** ranking (terrain and surroundings, not a prediction), graph-based **road-route analysis** (hospital → fire station, dry vs flooded network), CSV / JSON export. |
-| **Evidence assistant** | Answers only from cited documents and says so when it cannot — no invented advice. |
+| **Evidence assistant (IBM Granite RAG)** | BM25 finds the sources; with IBM watsonx.ai keys on the server, **IBM Granite** writes a cited answer from them only, in English or Telugu. Safety and off-topic questions are refused before any model call; citations are checked after. Without keys it gives the extractive answer, and the badge says which one answered. |
+| **Flood Ops agent** | "Run morning check": live forecast → one flood-model run → top streets with reasons → a short ward brief → an alert in a **demo** log (nothing is sent). **IBM Granite tool calling** picks each step when keys are set; otherwise a fixed offline plan runs. The step trace is shown. Tools also prepared for **watsonx Orchestrate** (`integrations/orchestrate/`). |
+| **Live drain sensors (IoT prototype)** | An ESP32 + ultrasonic sensor (or `scripts/fake_sensor.py`) posts the water level at a drain inlet; standing water above an assumed threshold blocks that inlet in the next scenario, and its ring on the 2D map turns red. |
 | **Provenance first** | Every layer shows its source, licence, resolution, processing and a status tag: *observed · derived · proxy · simulated*. A limitations panel is one click away. |
 | **Easy navigation** | Compass, zoom / rotate / tilt pad, keyboard and double-click-to-fly in 3D; rotate and tilt in the 2D map too. |
 
@@ -111,11 +113,14 @@ flowchart LR
     subgraph FE["frontend (React + Three.js)"]
         TW["maps/twin3d<br/>3D scene + flood solver (Web Worker)"]
         SC["scenarios<br/>controls + risk engine"]
-        DB["dashboard<br/>panels, timeline, assistant"]
+        DB["dashboard<br/>panels, timeline, assistant, agent"]
     end
     subgraph BE["backend (FastAPI)"]
         API["api · services"] --> SIM["simulation<br/>NumPy reference solver"]
+        API --> AGT["agent · assistant · sensors"]
     end
+    AGT -. optional .-> WX[("IBM watsonx.ai<br/>Granite")]
+    ESP["ESP32 drain sensor"] -. optional .-> API
     AI["ai-engine<br/>risk_scoring · rag"] --> BE
     FE -. optional .-> BE
 ```
@@ -123,7 +128,8 @@ flowchart LR
 1. **Data pipeline** (`gis-engine`) downloads OpenStreetMap buildings, roads and facilities plus a coarse elevation model, rasterises them to a 12.5 m grid, fills spurious pits in the terrain, and derives per-zone indicators.
 2. **Risk index** (`ai-engine/risk_scoring`, mirrored in TypeScript) combines terrain, rainfall, drainage vulnerability and exposure with transparent weights; once the flood simulation finishes, the simulated water in each zone (W) becomes the largest factor.
 3. **Flood solver** is a mass-conserving 2-D *virtual-pipe* shallow-water model. It runs in a Web Worker for the live 3D view; an independent NumPy implementation (`backend/simulation`) is used as a reference, and a test checks the two agree.
-4. **Assistant** (`ai-engine/rag`) is extractive BM25 retrieval: it quotes cited sentences from a small document set, or abstains. No generative model is involved.
+4. **Assistant** (`ai-engine/rag` + `backend/services/assistant.py`) is retrieval first: BM25 finds cited sources or abstains. With IBM watsonx.ai keys, IBM Granite writes the answer from those sources only; without them, sentences are quoted directly.
+5. **Flood Ops agent** (`backend/services/agent.py`) runs the forecast → scenario → top zones → brief → demo alert tools, with IBM Granite tool calling or a fixed offline plan. IBM details, fallbacks and what's still planned: [`docs/ibm-integration.md`](docs/ibm-integration.md).
 
 More detail: [`docs/methodology.md`](docs/methodology.md) · [`docs/architecture.md`](docs/architecture.md).
 
@@ -168,7 +174,7 @@ The camera cannot leave the model, so you can't get lost.
 
 ## API
 
-FastAPI, 11 routes, contract in [`docs/contracts/openapi.json`](docs/contracts/openapi.json) with JSON Schemas alongside.
+FastAPI, 20 routes, contract in [`docs/contracts/openapi.json`](docs/contracts/openapi.json) with JSON Schemas alongside.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -177,7 +183,11 @@ FastAPI, 11 routes, contract in [`docs/contracts/openapi.json`](docs/contracts/o
 | POST | `/api/v1/scenarios` | create and compute a scenario (`simulate: true` also runs the NumPy flood solver) |
 | GET | `/api/v1/scenarios/{id}` · `/geojson` · `/compare` | stored scenario, zone GeoJSON, baseline-vs-scenario comparison |
 | GET | `/api/v1/zones/{zone_id}/explanation` | factor breakdown and reasons |
-| POST | `/api/v1/assistant/query` | cited, extractive answer — or an explicit abstain |
+| POST | `/api/v1/assistant/query` | cited answer (`mode: granite-rag` with IBM keys, else `extractive`), or an explicit abstain; `answer_language: en \| te` |
+| GET | `/api/v1/ai/status` | which AI provider answers (`ibm-watsonx` or `local`) and the model id; no secrets |
+| POST | `/api/v1/agent/run` · GET `/agent/alerts` · POST `/agent/notify` | Flood Ops agent morning check with step trace; **demo** alert log (nothing is sent) |
+| GET | `/api/v1/scenarios/{id}/top_zones` | highest-index zones with street, facilities, blocked inlets and reason |
+| POST | `/api/v1/sensors/reading` · GET `/api/v1/sensors` | IoT drain-sensor readings (`X-Sensor-Token`); blocked inlets feed the next scenario |
 
 Every response carries a `data_status` and its assumptions; numeric inputs are validated.
 
@@ -211,7 +221,7 @@ prithvi-ai/
 ## Development
 
 ```bash
-make test                 # 73 Python tests + 69 web tests + typecheck
+make test                 # 160 Python tests + 143 web tests + typecheck
 python3 -m pytest -q      # Python only (risk index, parity with TypeScript, solver, RAG, API)
 cd frontend && npm test   # solver tests (mass conservation, determinism, monotonicity)
 make data                 # re-download OSM + DEM and rebuild data/processed (cached in data/raw)
@@ -236,7 +246,10 @@ The 3D twin is a static site, so it deploys in minutes to Vercel, Netlify, Cloud
 - [ ] Surveyed drainage network and culverts instead of proxy inlets
 - [ ] Real rainfall input (e.g. NASA GPM IMERG) with spatial variation
 - [ ] More pilot areas and a PostGIS-backed data layer (schema in `backend/models/schema.sql`)
-- [ ] Official preparedness documents in the assistant corpus, reviewed Telugu translation
+- [x] Summaries of NDMA urban-flooding guidelines, the CPHEEO drainage manual and IMD rainfall categories in the assistant corpus
+- [ ] Reviewed Telugu translation (UI and Granite answers)
+- [ ] Import the agent tools into watsonx Orchestrate and run the morning check there
+- [ ] Real alert delivery through an approved gateway; field-tested drain sensors with per-device keys
 - [ ] Higher-resolution terrain (LiDAR / survey DEM); a 30 m GLO-30 upgrade with a before/after replay check is ready (`make upgrade-check`)
 
 ---
@@ -259,7 +272,7 @@ Details in [NOTICE.md](NOTICE.md).
 
 ## AI-tool disclosure
 
-This project was built with an AI coding assistant (Claude), as allowed by the hackathon rules when disclosed. Details, including what the team did and what the in-app assistant is (keyword retrieval, not an LLM), are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md). The team reviews, understands and is responsible for every part of the code it submits ([viva preparation](docs/viva-prep.md)).
+This project was built with AI coding assistants, as allowed by the hackathon rules when disclosed. With IBM keys set, the product itself uses IBM Granite on watsonx.ai for the assistant and the agent, always with an offline fallback. Details of which tool helped build which part, and what the in-app AI does, are in [AI_DISCLOSURE.md](AI_DISCLOSURE.md) and [docs/ibm-integration.md](docs/ibm-integration.md). The team reviews, understands and is responsible for every part of the code it submits ([viva preparation](docs/viva-prep.md)).
 
 ## License
 

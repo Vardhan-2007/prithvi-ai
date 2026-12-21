@@ -57,9 +57,11 @@ and field reports. It reports honestly where it misses.
 | Routes | Safest road route between facilities in dry and flooded conditions |
 | Replay and validation | Any past day since 2024 replayed with the forecast issued the day before or the rain that fell, scored against 19 news reports and field reports |
 | Field reports | Log waterlogging seen on the ground; counted in the Replay check; exported for review |
-| Assistant | Answers from the project's own documents with citations, in the browser or through the API; refuses off-topic and personal-safety questions |
+| Assistant | Answers from the project's own documents with citations; with IBM watsonx.ai keys, **IBM Granite** writes the answer from those sources (English or Telugu, RAG with checked citations); refuses off-topic and personal-safety questions before any model call; offline extractive fallback |
+| Flood Ops agent | One-click morning check: live forecast → one flood run → top streets with reasons → ward brief → demo alert log (nothing sent). **IBM Granite tool calling** with keys, a fixed offline plan without; step trace shown. Tools prepared for **watsonx Orchestrate** (not yet imported) |
+| IoT drain sensor (prototype) | ESP32 + ultrasonic sketch and a fake-sensor script post inlet water levels; standing water blocks that inlet in the next scenario and turns its map ring red |
 | Usability | English / Telugu, 1-minute guided demo, shareable scenario links, works on phones |
-| Quality | 123 Python + 126 browser tests, two solvers and two risk engines kept in step by parity tests, typed API with validation |
+| Quality | 160 Python + 143 browser tests (every IBM path tested with mocks, including its fallback), two solvers and two risk engines kept in step by parity tests, typed API with validation |
 
 ### Limitations (stated in the app as well)
 
@@ -68,7 +70,8 @@ and field reports. It reports honestly where it misses.
 3. The drain points are proxies (no drainage inventory exists in open data). Blockage is a what-if setting.
 4. The forecast rain is uniform over the pilot (one ~25 km model cell). Thunderstorm bursts are smoothed.
 5. The wet-ground and tide effects, the sure/maybe brackets and the costs are assumptions, documented in `docs/methodology.md`.
-6. The Telugu text is a first draft. Not an alert or evacuation tool.
+6. The Telugu text is a first draft; Granite's Telugu answers are machine-generated. Not an alert or evacuation tool.
+7. IBM parts: the Granite paths are tested with mocks but haven't yet been run against a live watsonx.ai project; the Orchestrate tools are prepared, not imported; `notify` is a demo log; the ESP32 sketch hasn't been compiled or bench-tested yet. Status table: `docs/ibm-integration.md`.
 
 ## Setup steps
 
@@ -93,10 +96,23 @@ make test
 - **Frontend:** React 18, TypeScript, Vite, Three.js (3D), MapLibre GL (2D), Zustand; Vitest for tests.
 - **Backend:** Python, FastAPI, Pydantic, NumPy, Uvicorn; pytest.
 - **Data pipeline (`gis-engine`):** Python + NumPy; OpenStreetMap (Overpass), Copernicus GLO-90 / GLO-30 terrain, Open-Meteo (ensemble forecast, previous-runs archive, ERA5 reanalysis, marine tide, soil moisture).
+- **IBM:** watsonx.ai (IBM Granite `ibm/granite-4-h-small`: RAG answers, agent tool calling, briefs) via its REST API; watsonx Orchestrate tool spec + agent definition (`integrations/orchestrate/`). Optional: without keys everything falls back to local code.
 - **Hosting:** Vercel (web), Render (API, Docker).
-- **Hardware:** any laptop with a WebGL browser; no GPU, sensors or paid services.
+- **Hardware:** any laptop with a WebGL browser; no GPU. Optional IoT prototype: ESP32 + HC-SR04 ultrasonic sensor (`hardware/esp32_drain_sensor/`).
 - **AI tools:** see `AI_DISCLOSURE.md`.
+
+## IBM integration (Innovision AP 2026 round)
+
+| What | Runs on IBM? | Fallback |
+|---|---|---|
+| Evidence assistant answers (English / Telugu) | Yes: IBM Granite on watsonx.ai, RAG over BM25 sources, citations checked | Extractive answer |
+| Flood Ops agent decisions and ward brief | Yes: IBM Granite tool calling | Fixed offline plan + template brief |
+| Agent tools in watsonx Orchestrate | Prepared (OpenAPI + agent YAML, checked with IBM's ADK); **not yet imported** | The app's own agent |
+| Alerts | No: demo log only, nothing is sent | n/a |
+| Drain sensors | No (ESP32 prototype + fake sensor) | Ingest off without `SENSOR_TOKEN` |
+
+Architecture diagram and configuration: `docs/ibm-integration.md`. Which tool helped build which part: `AI_DISCLOSURE.md`.
 
 ## Demo video (under 5 minutes)
 
-Script: `docs/demo-script.md` (4:30). Record the screen at 1080p with voice-over; upload it unlisted and paste the link here: `[TEAM: video link]`.
+Script: `docs/demo-script.md` (3:00 IBM version, plus the earlier 4:30 version). Record the screen at 1080p with voice-over; upload it unlisted and paste the link here: `[TEAM: video link]`.
