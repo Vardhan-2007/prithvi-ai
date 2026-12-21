@@ -79,3 +79,8 @@ export function stormHourlyBars(s: Storm): number[] {
   for (let h = 0; h < hours; h++) out.push(stormCumulativeMm(s, (h + 1) * 3600) - stormCumulativeMm(s, h * 3600));
   return out;
 }
+
+/** The storm a scenario describes: its step hyetograph if it has one, otherwise the classic triangle. */
+export function scenarioStorm(sc: { rainfallMm: number; durationH: number; storm?: Storm }): Storm {
+  return sc.storm ?? triangleStorm(sc.rainfallMm, sc.durationH);
+}

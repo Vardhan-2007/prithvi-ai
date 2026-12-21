@@ -1,13 +1,26 @@
 // A flat map of the pilot drawn straight from the dataset (no tiles, works offline). North is up.
-import { useMemo } from "react";
+import { useMemo, useRef, type MouseEvent } from "react";
 import type { Dataset, ScenarioResult } from "../scenarios/engine/types";
 import { isPlace } from "../scenarios/engine/risk";
 import { mainStreets } from "../scenarios/engine/streets";
 
 export interface MapMark { zoneId: string; label: string }
 
-export function AreaMap({ ds, result, marks, title }: { ds: Dataset; result: ScenarioResult; marks: MapMark[]; title: string }) {
+export function AreaMap({ ds, result, marks, title, plain, onPick, pin }: {
+  ds: Dataset; result: ScenarioResult; marks: MapMark[]; title: string;
+  plain?: boolean;                                   // no simulated squares: used where the map shows real reports, not the practice storm
+  onPick?: (x: number, y: number) => void;           // makes the map tappable; x, y in metres from the south-west corner
+  pin?: { x: number; y: number } | null;
+}) {
   const [W, H] = ds.meta.size_m;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const pick = (e: MouseEvent<SVGSVGElement>) => {
+    const svg = svgRef.current; const m = svg?.getScreenCTM();
+    if (!onPick || !svg || !m) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(m.inverse());
+    onPick(q.x, H - q.y);
+  };
   const size = ds.zones.size_m;
   const at = ([x, y]: [number, number]) => `${x.toFixed(1)},${(H - y).toFixed(1)}`;
   const ring = (pts: [number, number][]) => `M${pts.map(at).join("L")}Z`;
@@ -26,13 +39,13 @@ export function AreaMap({ ds, result, marks, title }: { ds: Dataset; result: Sce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ds]);
 
-  const flagged = ds.zones.zones.flatMap((z, i) => {
+  const flagged = plain ? [] : ds.zones.zones.flatMap((z, i) => {
     const band = result.zones[i]?.band;
     return isPlace(z) && (band === "higher" || band === "highest") ? [{ z, band }] : [];
   });
 
   return (
-    <svg className="areamap" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+    <svg ref={svgRef} className={`areamap${onPick ? " pickable" : ""}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} onClick={onPick ? pick : undefined}>
       <rect className="am-ground" width={W} height={H} />
       <path className="am-water" d={base.water} />
       <path className="am-case" d={base.minor} strokeWidth="11" />
@@ -57,6 +70,7 @@ export function AreaMap({ ds, result, marks, title }: { ds: Dataset; result: Sce
           return <text key={s.name} transform={`translate(${x} ${y}) rotate(${deg})`} dy="-12">{s.name}</text>;
         })}
       </g>
+      {pin ? <g className="am-pin" transform={`translate(${pin.x} ${H - pin.y})`}><circle r="34" /><circle r="9" className="am-pin-dot" /></g> : null}
       {marks.map((m, i) => {
         const z = ds.zones.zones.find((q) => q.id === m.zoneId);
         if (!z) return null;

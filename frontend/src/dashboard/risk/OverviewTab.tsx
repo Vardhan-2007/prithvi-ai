@@ -1,3 +1,4 @@
+import { ReportsCard } from "./ReportsCard";
 import { useMemo } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
@@ -20,18 +21,18 @@ const BLOCK_LEVELS = [0, 0.25, 0.5, 0.75];
 
 export function OverviewTab() {
   const t = useT();
-  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline)!;
+  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline);
   const sc = useStore((s) => s.scenario); const apply = useStore((s) => s.applyScenario);
   const live = useStore((s) => s.live);
   const total = res.zones.length;
   const exp = useMemo(() => exposureSummary(ds, res), [ds, res]);
-  const moved = res.zones.filter((z, i) => BANDS.indexOf(z.band) > BANDS.indexOf(base.zones[i].band)).length;
+  const moved = base ? res.zones.filter((z, i) => BANDS.indexOf(z.band) > BANDS.indexOf(base.zones[i].band)).length : null;
   const lib = useMemo(() => RAIN_LEVELS.flatMap(([mm, h]) => BLOCK_LEVELS.map((b) => {
     const s: Scenario = { ...BASELINE, rainfallMm: mm, durationH: h, blockageFrac: b, name: `${mm} mm / ${b * 100}%` };
     const r = evaluate(ds, s);
     return { s, mean: r.meanIndex, high: r.bandCounts.higher + r.bandCounts.highest };
   })), [ds]);
-  const dMean = res.meanIndex - base.meanIndex;
+  const dMean = base ? res.meanIndex - base.meanIndex : null;
 
   return (
     <div className="stack">
@@ -43,10 +44,11 @@ export function OverviewTab() {
         <div className="kv"><span>{t("sc.blockage")}</span><b>{Math.round(sc.blockageFrac * 100)} %{Object.keys(sc.overrides).length ? ` (+${Object.keys(sc.overrides).length} manual)` : ""}{sc.pumps ? " · pumps" : ""}</b></div>
         <div className="big-row">
           <div><div className="big">{res.meanIndex.toFixed(1)}</div><div className="muted">{t("ov.meanIndex")}</div></div>
-          <div><div className={"big " + (dMean > 0.05 ? "up" : dMean < -0.05 ? "down" : "")}>{dMean >= 0 ? "+" : ""}{dMean.toFixed(1)}</div><div className="muted">{t("ov.vsBaseline")}</div></div>
-          <div><div className="big">{moved}</div><div className="muted">{t("ov.zonesMoved")}</div></div>
+          {dMean === null ? <div><div className="big">n/a</div><div className="muted">{t("ov.vsBaseline")}</div></div>
+            : <div><div className={"big " + (dMean > 0.05 ? "up" : dMean < -0.05 ? "down" : "")}>{dMean >= 0 ? "+" : ""}{dMean.toFixed(1)}</div><div className="muted">{t("ov.vsBaseline")}</div></div>}
+          <div><div className="big">{moved ?? "n/a"}</div><div className="muted">{t("ov.zonesMoved")}</div></div>
         </div>
-        <div className="muted small">{t("ov.baseline")}</div><BandBar counts={base.bandCounts} total={total} />
+        {base ? <><div className="muted small">{t("ov.baseline")}</div><BandBar counts={base.bandCounts} total={total} /></> : <p className="hint warn-text">{t("cmp.unavailable")}</p>}
         <div className="muted small">{t("ov.scenario")}</div><BandBar counts={res.bandCounts} total={total} />
         <div className="legend-inline">{BANDS.map((b) => <span key={b}><i style={{ background: BAND_COLORS[b] }} />{t(`band.${b}`)} {res.bandCounts[b]}</span>)}</div>
         <p className="fineprint">{t("ov.notProb")}</p>
@@ -91,6 +93,8 @@ export function OverviewTab() {
         ))}
         <div className="muted small">{t("ov.libKey")}</div>
       </section>
+
+      <ReportsCard />
 
       <div className="row">
         <button className="btn" onClick={() => exportCsv(ds, res, base)}>{t("ov.exportCsv")}</button>

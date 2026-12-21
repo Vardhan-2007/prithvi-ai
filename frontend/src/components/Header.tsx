@@ -12,7 +12,7 @@ export function Header() {
   const liveF = useStore((s) => (s.liveMode.on ? s.liveMode.forecast?.data ?? null : null));
   const demo = useStore((s) => s.demo); const setDemo = useStore((s) => s.setDemo);
   const howTo = useStore((s) => s.howTo); const setHowTo = useStore((s) => s.setHowTo);
-  const page = useStore((s) => s.page); const goHome = useStore((s) => s.goHome); const enterApp = useStore((s) => s.enterApp);
+  const page = useStore((s) => s.page); const goHome = useStore((s) => s.goHome); const enterApp = useStore((s) => s.enterApp); const goTo = useStore((s) => s.goTo);
   const [theme, setTheme] = useState<Theme>(() => (loadPref("theme") === "dark" ? "dark" : "light"));
   const [size, setSize] = useState(() => Math.min(TEXT_SIZES.length - 1, Math.max(0, Math.round(Number(loadPref("textSize", "0"))) || 0)));
   useEffect(() => { applyDisplay(theme, size); savePref("theme", theme); savePref("textSize", String(size)); }, [theme, size]);
@@ -25,6 +25,8 @@ export function Header() {
       <nav className="header-nav">
         <button className={page === "home" ? "on" : ""} aria-current={page === "home" ? "page" : undefined} onClick={goHome}><Icon name="home" size={15} />{t("nav.home")}</button>
         <button className={page === "app" ? "on" : ""} aria-current={page === "app" ? "page" : undefined} onClick={enterApp}><Icon name="map" size={15} />{t("tab.control")}</button>
+        <button className={page === "report" ? "on" : ""} aria-current={page === "report" ? "page" : undefined} onClick={() => goTo("report")}><Icon name="send" size={15} />{t("nav.report")}</button>
+        <button className={page === "desk" ? "on" : ""} aria-current={page === "desk" ? "page" : undefined} onClick={() => goTo("desk")}><Icon name="list" size={15} />{t("nav.desk")}</button>
         <button onClick={() => setHowTo(true)}><Icon name="help" size={15} />{t("nav.how")}</button>
       </nav>
       <div className="header-right">

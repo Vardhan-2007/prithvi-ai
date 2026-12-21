@@ -15,6 +15,8 @@ import { api } from "./components/api/client";
 import { useT } from "./components/i18n/i18n";
 import { Welcome } from "./components/Welcome";
 import { AnswerBar } from "./dashboard/AnswerBar";
+import { CitizenPage } from "./civic/CitizenPage";
+import { DeskPage } from "./civic/DeskPage";
 
 // The 2D map is the only code that needs maplibre-gl (a large library), and the app opens on the 3D view, so the map
 // loads on demand. Once the app is up it is fetched quietly in the background, so switching views is still instant.
@@ -44,10 +46,18 @@ export function App() {
     Promise.all([loadDataset(), loadBaselineWater()]).then(([d, bw]) => {
       useStore.getState().init(d, bw);
       const shared = scenarioFromHash(window.location.hash, d);   // a shared link opens its scenario
-      if (shared) { useStore.getState().enterApp(); useStore.getState().applyScenario(shared); }
+      if (shared) { useStore.getState().enterApp(); useStore.getState().applyScenario({ ...shared, source: { kind: "shared" } }); }
     }).catch((e) => useStore.setState({ error: String(e.message ?? e) }));
     api.health().then(() => useStore.getState().setApiOnline(true)).catch(() => useStore.getState().setApiOnline(false));
   }, []);
+
+  // resident reports: fetched when the working screen opens, then every minute while it stays open
+  useEffect(() => {
+    if (page !== "app") return;
+    void useStore.getState().loadReports();
+    const id = window.setInterval(() => void useStore.getState().loadReports(), 60000);
+    return () => clearInterval(id);
+  }, [page]);
 
   // warm the 2D map chunk once the app is showing, off the critical path
   useEffect(() => {
@@ -86,7 +96,7 @@ export function App() {
     <div className={`app on-${page}`}>
       <button className="skip" onClick={() => document.getElementById("results")?.focus()}>{t("a11y.skip")}</button>
       <Header />
-      {page === "home" ? <Welcome /> : (
+      {page === "home" ? <Welcome /> : page === "report" ? <CitizenPage /> : page === "desk" ? <DeskPage /> : (
         <>
           <AnswerBar />
           <main className="main">

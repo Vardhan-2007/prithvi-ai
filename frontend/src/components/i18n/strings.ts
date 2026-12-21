@@ -1,5 +1,7 @@
 // UI strings. Telugu (te) is a first draft by the team's tooling - have a Telugu speaker review before any public use.
-export const STRINGS: Record<string, { en: string; te?: string }> = {
+import { CIVIC_STRINGS } from "./strings.civic";
+
+export const CORE_STRINGS: Record<string, { en: string; te?: string }> = {
   "app.subtitle": { en: "Neighbourhood Risk Digital Twin", te: "పరిసర ప్రాంత ప్రమాద డిజిటల్ ట్విన్" },
   "app.loading": { en: "Loading the pilot area…", te: "పైలట్ ప్రాంతాన్ని లోడ్ చేస్తోంది…" },
   disclaimer: {
@@ -313,6 +315,41 @@ export const STRINGS: Record<string, { en: string; te?: string }> = {
   "rp.notGauge": { en: "Both series are model-based (forecast archive and ECMWF/ERA5 reanalysis), not rain-gauge records.", te: "రెండు శ్రేణులూ నమూనా ఆధారితం (సూచన ఆర్కైవ్, ECMWF/ERA5 పునర్విశ్లేషణ), వర్షమాపక రికార్డులు కావు." },
   "rp.check": { en: "Check against reported waterlogging", te: "నివేదించిన నీటి నిల్వతో పోలిక" },
   "rp.waiting": { en: "Waiting for the flood run to finish (the check uses the final score).", te: "వరద అనుకరణ ముగిసే వరకు వేచి ఉంది (పోలిక తుది స్కోర్‌ను వాడుతుంది)." },
+  "rp.changed": { en: "You changed this scenario after loading the replay, so it is no longer a replay of that day and the check against reports does not apply. Press Run again to repeat the replay.", te: "రీప్లే లోడ్ చేసిన తర్వాత మీరు ఈ దృశ్యాన్ని మార్చారు, కాబట్టి ఇది ఆ రోజు రీప్లే కాదు; నివేదికలతో సరిచూపు వర్తించదు. రీప్లేను మళ్లీ నడపడానికి 'రన్' నొక్కండి." },
+  "ab.title": { en: "Scenario A and B", te: "దృశ్యం A మరియు B" },
+  "ab.intro": { en: "Save the current result as Scenario A, change one or more conditions, and let the new run finish: it becomes Scenario B. The table shows exactly what changed.", te: "ప్రస్తుత ఫలితాన్ని దృశ్యం Aగా సేవ్ చేయండి, ఒకటి లేదా ఎక్కువ పరిస్థితులను మార్చండి, కొత్త రన్ పూర్తయ్యాక అది దృశ్యం B అవుతుంది. ఏమి మారిందో పట్టిక ఖచ్చితంగా చూపిస్తుంది." },
+  "ab.save": { en: "Save current as Scenario A", te: "ప్రస్తుతాన్ని దృశ్యం Aగా సేవ్ చేయండి" },
+  "ab.clear": { en: "Clear A", te: "A ను తొలగించు" },
+  "ab.waitSave": { en: "Wait for the water simulation to finish before saving: only final results can be compared.", te: "సేవ్ చేసే ముందు నీటి అనుకరణ పూర్తయ్యే వరకు వేచి ఉండండి: తుది ఫలితాలను మాత్రమే పోల్చవచ్చు." },
+  "ab.none": { en: "No Scenario A saved yet.", te: "ఇంకా దృశ్యం A సేవ్ చేయలేదు." },
+  "ab.waitB": { en: "Scenario B (the run on screen) is still being calculated. The comparison appears when it is final.", te: "దృశ్యం B (తెరపై రన్) ఇంకా లెక్కింపులో ఉంది. తుది ఫలితం వచ్చాక పోలిక కనిపిస్తుంది." },
+  "ab.changed": { en: "What changed", te: "ఏమి మారింది" },
+  "ab.same": { en: "Nothing was changed: A and B are the same scenario.", te: "ఏమీ మారలేదు: A మరియు B ఒకే దృశ్యం." },
+  "ab.onlyInterventions": { en: "Only drains or pumps changed. Rain, ground and sea are the same, so in this model the differences below come from those changes.", te: "డ్రెయిన్లు లేదా పంపులు మాత్రమే మారాయి. వర్షం, నేల, సముద్రం ఒకటే, కాబట్టి ఈ నమూనాలో కింది తేడాలు ఆ మార్పుల వల్ల." },
+  "ab.conditions": { en: "Rain, ground or sea also changed, so the differences cannot be credited to the drains or pumps.", te: "వర్షం, నేల లేదా సముద్రం కూడా మారాయి, కాబట్టి తేడాలను డ్రెయిన్లు లేదా పంపులకు ఆపాదించలేము." },
+  "ab.fine": { en: "Both are final simulated scores. These are model results, not measured outcomes, and the drain points are assumed.", te: "రెండూ తుది అనుకరణ స్కోర్లు. ఇవి నమూనా ఫలితాలు, కొలిచిన ఫలితాలు కావు; డ్రెయిన్ పాయింట్లు ఊహించినవి." },
+  "ab.col.change": { en: "Change", te: "మార్పు" },
+  "ab.m.flagged": { en: "Flagged zones (Higher or Highest)", te: "గుర్తించిన జోన్లు (అధికం లేదా అత్యధికం)" },
+  "ab.m.open": { en: "Open drain points (of {n})", te: "తెరిచిన డ్రెయిన్ పాయింట్లు ({n}లో)" },
+  "ab.m.road": { en: "Road length in flagged zones (km)", te: "గుర్తించిన జోన్లలో రోడ్డు పొడవు (కి.మీ)" },
+  "ab.m.fac": { en: "Mapped facilities in flagged zones", te: "గుర్తించిన జోన్లలో మ్యాప్ చేసిన సౌకర్యాలు" },
+  "ab.m.mean": { en: "Mean risk index (0–100)", te: "సగటు ప్రమాద సూచిక (0–100)" },
+  "ab.on": { en: "on", te: "ఆన్" },
+  "ab.off": { en: "off", te: "ఆఫ్" },
+  "ab.shape.triangle": { en: "simple rise and fall", te: "సాధారణ పెరుగుదల, తగ్గుదల" },
+  "ab.shape.steps": { en: "hour by hour ({n} h)", te: "గంట వారీ ({n} గం)" },
+  "ab.p.rain": { en: "Rain total", te: "మొత్తం వర్షం" },
+  "ab.p.duration": { en: "Duration", te: "వ్యవధి" },
+  "ab.p.storm": { en: "Rain shape", te: "వర్షం ఆకారం" },
+  "ab.p.soil": { en: "Ground wetness", te: "నేల తడి" },
+  "ab.p.sea": { en: "Sea level", te: "సముద్ర మట్టం" },
+  "ab.p.blockage": { en: "Drain blockage", te: "డ్రెయిన్ అడ్డంకి" },
+  "ab.p.overrides": { en: "Drains changed by hand", te: "చేతితో మార్చిన డ్రెయిన్లు" },
+  "ab.p.pumps": { en: "Temporary pumps", te: "తాత్కాలిక పంపులు" },
+  "ab.g.conditions": { en: "condition", te: "పరిస్థితి" },
+  "ab.g.intervention": { en: "action", te: "చర్య" },
+  "cmp.unavailable": { en: "No comparison with the baseline is shown: the baseline at this scoring stage is not available, and a result is never compared with a baseline from another stage.", te: "ఆధారంతో పోలిక చూపడం లేదు: ఈ స్కోరింగ్ దశలో ఆధారం అందుబాటులో లేదు; ఒక దశ ఫలితాన్ని మరొక దశ ఆధారంతో ఎప్పుడూ పోల్చము." },
+  "why.delta.na": { en: "No comparison with the baseline: it is not available at this scoring stage.", te: "ఆధారంతో పోలిక లేదు: ఈ స్కోరింగ్ దశలో అది అందుబాటులో లేదు." },
   "rp.notThis": { en: "Run one of this day's storms above to check it.", te: "పరిశీలించడానికి పై ఈ రోజు తుఫానులలో ఒకదాన్ని నడపండి." },
   "rp.none": { en: "No observed reports loaded for this date yet. Add them to data/validation/observed_waterlogging.json (see docs/validation.md) before looking at the model.", te: "ఈ తేదీకి ఇంకా నివేదికలు లేవు. మోడల్ చూసే ముందు వాటిని data/validation/observed_waterlogging.json లో చేర్చండి (docs/validation.md చూడండి)." },
   "rp.score": { en: "{hits} of {n} reported places had a Higher/Highest zone within {r} m", te: "నివేదించిన {n} ప్రదేశాలలో {hits} కి {r} మీ లోపల ఎక్కువ/అత్యధిక జోన్ ఉంది" },
@@ -610,3 +647,5 @@ export const STRINGS: Record<string, { en: string; te?: string }> = {
   "a11y.dark": { en: "Dark", te: "చీకటి" },
   "a11y.darkHint": { en: "Switch between the light view and the dark view", te: "లైట్ వీక్షణ, డార్క్ వీక్షణ మధ్య మార్చండి" },
 };
+
+export const STRINGS: Record<string, { en: string; te?: string }> = { ...CORE_STRINGS, ...CIVIC_STRINGS };

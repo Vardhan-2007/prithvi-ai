@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { MoneyCard } from "./MoneyCard";
+import { InterventionCard } from "./InterventionCard";
 import { drainWatchList, type DrainInfo, type Level } from "../../scenarios/engine/drains";
 import { DRAIN, DRAIN_LEVEL } from "../../components/palette";
 
@@ -72,6 +73,7 @@ export function DrainsTab() {
         <p className="fineprint">{t("dr.disclaimer")}</p>
       </section>
       <MoneyCard />
+      <InterventionCard />
     </div>
   );
 }

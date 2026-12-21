@@ -9,7 +9,7 @@ function steps(t: (k: string) => string): Step[] {
   const st = useStore.getState;
   const preset = (id: string, extra: object = {}) => {
     const p = PRESETS.find((x) => x.id === id)!;
-    st().applyScenario({ ...DEFAULT_SCENARIO, rainfallMm: p.rainfallMm, durationH: p.durationH, blockageFrac: p.blockageFrac, name: `${t("demo.title")}: ${t(`preset.${id}`)}`, ...extra });
+    st().applyScenario({ ...DEFAULT_SCENARIO, rainfallMm: p.rainfallMm, durationH: p.durationH, blockageFrac: p.blockageFrac, name: `${t("demo.title")}: ${t(`preset.${id}`)}`, source: { kind: "demo" }, ...extra });
   };
   return [
     { key: "twin", tab: "overview", run: () => { st().setView("3d"); preset("heavy"); } },

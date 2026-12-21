@@ -19,7 +19,7 @@ export function Welcome() {
   const t = useT();
   const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!;
   const lang = useStore((s) => s.lang);
-  const enter = useStore((s) => s.enterApp);
+  const enter = useStore((s) => s.enterApp); const goTo = useStore((s) => s.goTo);
   const setDemo = useStore((s) => s.setDemo); const setHowTo = useStore((s) => s.setHowTo);
   const { places } = usePriorityPlaces();
   const title = t("home.mapTitle");
@@ -42,6 +42,10 @@ export function Welcome() {
               <button className="btn primary big" onClick={enter}>{t("home.open")} <Icon name="arrow" /></button>
               <button className="btn big" onClick={() => { enter(); setDemo(true); }}><Icon name="play" size={14} /> {t("home.demo")}</button>
               <button className="btn big" onClick={() => setHowTo(true)}><Icon name="help" /> {t("nav.how")}</button>
+            </div>
+            <div className="home-report">
+              <button className="btn big report-cta" onClick={() => goTo("report")}><Icon name="send" /> {t("home.report.cta")}</button>
+              <p>{t("home.report.p")}</p>
             </div>
             <p className="home-honest">{t("home.honest")}</p>
           </div>

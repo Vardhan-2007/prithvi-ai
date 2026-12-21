@@ -10,7 +10,7 @@ import { depthAtPlayhead, peakAtPlayhead } from "../../maps/twin3d/sim/simContro
 export function ZoneTab() {
   const t = useT();
   const lang = useStore((s) => s.lang);
-  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline)!;
+  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline);
   const sc = useStore((s) => s.scenario); const id = useStore((s) => s.selectedZoneId);
   const live = useStore((s) => s.live);
   const idx = ds.zones.zones.findIndex((z) => z.id === id);
@@ -29,11 +29,11 @@ export function ZoneTab() {
   }, [idx, ds, Math.floor((live?.t ?? 0) / 120), res]);
 
   if (idx < 0) return <div className="empty">{t("zone.pick")}</div>;
-  const z = ds.zones.zones[idx], r = res.zones[idx], b = base.zones[idx];
+  const z = ds.zones.zones[idx], r = res.zones[idx], b = base ? base.zones[idx] : null;
   const W = weightsFor(res.stage);
   const KEYS = FACTOR_KEYS.filter((k) => W[k] > 0);
   const sentences = explainZone(lang, z, r, b, sc, res.intensityMmH, res.stage);
-  const d = r.index - b.index;
+  const d = b ? r.index - b.index : null;
   return (
     <div className="stack">
       <section className="card">
@@ -43,14 +43,15 @@ export function ZoneTab() {
         </div>
         <div className="big-row">
           <div><div className="big">{r.index.toFixed(1)}</div><div className="muted">{t("zone.index")}</div></div>
-          <div><div className={"big " + (d > 0.05 ? "up" : d < -0.05 ? "down" : "")}>{d >= 0 ? "+" : ""}{d.toFixed(1)}</div><div className="muted">{t("ov.vsBaseline")} ({b.index.toFixed(1)})</div></div>
+          {d === null || !b ? <div><div className="big">n/a</div><div className="muted">{t("ov.vsBaseline")}</div></div>
+            : <div><div className={"big " + (d > 0.05 ? "up" : d < -0.05 ? "down" : "")}>{d >= 0 ? "+" : ""}{d.toFixed(1)}</div><div className="muted">{t("ov.vsBaseline")} ({b.index.toFixed(1)})</div></div>}
         </div>
         <div className={`stage-line ${res.stage}`}>{t(`stage.${res.stage}`)}</div>
         <div className="card-kicker mt">{t("zone.factors")}</div>
         {KEYS.map((k) => (
           <div className="factor" key={k}>
             <div className="factor-head"><span>{t(`factor.${k}`)} <small>× {W[k].toFixed(2)}</small></span><b>{r.factors[k].toFixed(2)} → {r.contrib[k].toFixed(1)} {t("zone.pts")}</b></div>
-            <div className="bar"><i style={{ width: `${r.factors[k] * 100}%` }} /><u style={{ left: `${b.factors[k] * 100}%` }} title="baseline" /></div>
+            <div className="bar"><i style={{ width: `${r.factors[k] * 100}%` }} />{b ? <u style={{ left: `${b.factors[k] * 100}%` }} title="baseline" /> : null}</div>
           </div>
         ))}
         <div className="muted small">{t("zone.sumCheck", { sum: KEYS.reduce((s, k) => s + r.contrib[k], 0).toFixed(1) })}</div>

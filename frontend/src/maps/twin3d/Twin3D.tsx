@@ -22,7 +22,7 @@ export function Twin3D() {
   const ds = useStore((s) => s.ds)!;
   const layers = useStore((s) => s.layers);
   const result = useStore((s) => s.result)!;
-  const baseline = useStore((s) => s.baseline)!;
+  const baseline = useStore((s) => s.baseline);
   const scenario = useStore((s) => s.scenario);
   const selected = useStore((s) => s.selectedZoneId);
   const live = useStore((s) => s.live);
@@ -49,7 +49,7 @@ export function Twin3D() {
       if (kind === "zone") {
         const i = d.zones.zones.findIndex((z) => z.id === id); if (i < 0) return null;
         const z = r.zones[i];
-        return { kind, id, title: zoneLabel(d, id) === id ? id : `${zoneLabel(d, id)} · ${id}`, lines: [`Risk index ${z.index.toFixed(1)} · ${z.band}`, `Δ vs baseline ${(z.index - b.zones[i].index >= 0 ? "+" : "")}${(z.index - b.zones[i].index).toFixed(1)}`, "Click: explain this zone"] };
+        return { kind, id, title: zoneLabel(d, id) === id ? id : `${zoneLabel(d, id)} · ${id}`, lines: [`Risk index ${z.index.toFixed(1)} · ${z.band}`, b ? `Δ vs baseline ${(z.index - b.zones[i].index >= 0 ? "+" : "")}${(z.index - b.zones[i].index).toFixed(1)}` : "Δ vs baseline n/a (no baseline at this stage)", "Click: explain this zone"] };
       }
       if (kind === "facility") { const f = d.facilities.find((q) => q.id === id)!; return { kind, id, title: f.name, lines: [f.amenity.replace(/_/g, " "), "OSM-mapped · status unknown"] }; }
       const i = d.inlets.findIndex((q) => q.id === id); const open = r.inletOpen[i];

@@ -59,8 +59,19 @@ import type { StepStorm } from "../../maps/twin3d/sim/storm";
 
 export type InletOverride = "blocked" | "cleared";
 
+/** Where a scenario came from. Stable ids, never a translated label. A replay is only a valid historical
+ *  comparison while its inputs are untouched; changing them makes the scenario "manual" and remembers the origin in `from`. */
+export type ScenarioSourceKind = "manual" | "forecast" | "replay" | "shared" | "demo";
+export interface ScenarioSource {
+  kind: ScenarioSourceKind;
+  date?: string;                 // replay: the replayed local day
+  series?: string;               // replay: "forecast_day_ahead" | "actual"; forecast: the case key
+  from?: ScenarioSource;         // manual: the source that was changed
+}
+
 export interface Scenario {
   name: string;
+  source?: ScenarioSource;  // absent = manual
   rainfallMm: number;       // total depth
   durationH: number;
   blockageFrac: number;     // 0..1 of inlets assumed unavailable (deterministic order)

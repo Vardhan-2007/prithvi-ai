@@ -521,10 +521,11 @@ export class TwinScene {
     this.layerRain = l.rain; this.rain.visible = l.rain && this.rainIntensity > 0.02;
   }
 
-  setRisk(mode: "off" | "index" | "delta", res: ScenarioResult, base: ScenarioResult) {
+  setRisk(modeIn: "off" | "index" | "delta", res: ScenarioResult, base: ScenarioResult | null) {
+    const mode = modeIn === "delta" && !base ? "off" : modeIn;   // no change layer without a baseline at the same stage
     const { nx, ny, cell } = this, zs = this.ds.zones.size_m, nzx = this.ds.zones.nx, nzy = this.ds.zones.ny;
     const vals = new Float32Array(nzx * nzy);
-    res.zones.forEach((z, i) => { vals[i] = mode === "delta" ? z.index - base.zones[i].index : z.index; });
+    res.zones.forEach((z, i) => { vals[i] = mode === "delta" && base ? z.index - base.zones[i].index : z.index; });
     const sample = (x: number, y: number) => {
       const gx = Math.min(nzx - 1.0001, Math.max(0, x / zs - 0.5)), gy = Math.min(nzy - 1.0001, Math.max(0, y / zs - 0.5));
       const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;

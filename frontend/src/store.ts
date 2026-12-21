@@ -1,6 +1,10 @@
+import { civic } from "./civic/api";
+import type { CommunityReport } from "./civic/types";
 import { create } from "zustand";
-import type { Dataset, Scenario, ScenarioResult } from "./scenarios/engine/types";
+import type { Dataset, Scenario, ScenarioResult, ScenarioSource } from "./scenarios/engine/types";
+import { isMaterialChange, sourceAfterPatch } from "./scenarios/engine/source";
 import { BASELINE, evaluate, resolveInletOpen, zoneWater, type PumpSite } from "./scenarios/engine/risk";
+import { simInputs } from "./scenarios/engine/rerun";
 import { simData, startSim, seek, stopSim, scenarioStorm, onSimUpdate, peakAtPlayhead } from "./maps/twin3d/sim/simController";
 import type { Lang } from "./components/i18n/i18n";
 import { getForecast, type CaseKey, type ForecastHours, type ForecastResult } from "./scenarios/engine/forecast";
@@ -16,6 +20,7 @@ export type RiskLayer = "off" | "index" | "delta";
 
 export interface Layers {
   risk: RiskLayer; peak: boolean; trees: boolean; buildings: boolean; roads: boolean; drains: boolean; facilities: boolean; water: boolean; rain: boolean; pumps: boolean; names: boolean;
+  reports: boolean;     // resident reports on the 2D map
   drainRisk: boolean;   // colour drains by how likely they are to block (set while the Drains tab is open)
 }
 
@@ -53,19 +58,25 @@ export interface ConditionsState {
 interface State {
   ds: Dataset | null;
   error: string | null;
-  page: "home" | "app";          // the home page states the problem; "app" is the working screen
+  page: "home" | "app" | "report" | "desk";          // the home page states the problem; "app" is the working screen
   howTo: boolean;
   demo: boolean;
   enterApp(): void;
   goHome(): void;
+  goTo(page: "report" | "desk"): void;
   setHowTo(b: boolean): void;
   setDemo(b: boolean): void;
   lang: Lang;
   scenario: Scenario;
-  baseline: Result | null;          // the baseline at the same stage as `result` (provisional or final)
+  baseline: Result | null;          // the baseline at the SAME stage as `result`; null when none exists at that stage (never compare across stages)
   baselineProvisional: Result | null;
   baselineFinal: Result | null;     // needs data/baseline_water.json
   result: Result | null;            // provisional while the flood run is going, final (with W) once it finishes
+  reports: { status: "idle" | "loading" | "ok" | "error"; items: CommunityReport[]; at: number | null; error: string | null };
+  loadReports(): Promise<void>;
+  saved: SavedRun | null;           // Scenario A for the A-versus-B comparison (a FINAL result only)
+  saveRun(): void;
+  clearSaved(): void;
   selectedZoneId: string | null;
   selectedInletId: string | null;
   tab: RightTab;
@@ -83,14 +94,14 @@ interface State {
   setLiveHours(h: ForecastHours): void;
   setLiveCase(c: CaseKey): void;
   refreshForecast(): Promise<void>;
-  runStorm(storm: StepStorm, name: string): void;
+  runStorm(storm: StepStorm, name: string, source: ScenarioSource): void;
   conditions: ConditionsState;
   loadConditions(date?: string): Promise<void>;
   init(ds: Dataset, baselineWater?: number[] | null): void;
   finalizeFromSim(): void;
   setLang(l: Lang): void;
-  patchScenario(p: Partial<Scenario>): void;
-  applyScenario(p: Partial<Scenario>, opts?: { restart?: boolean }): void;
+  patchScenario(p: Partial<Scenario>, opts?: PatchOpts): void;
+  applyScenario(p: Partial<Scenario>, opts?: PatchOpts & { restart?: boolean }): void;
   toggleInlet(id: string): void;
   clearOverrides(): void;
   selectZone(id: string | null, openTab?: boolean): void;
@@ -106,14 +117,25 @@ interface State {
   restart(): void;
 }
 
+/** keepSource: an automatic fill (ground and sea data for a replayed day) that must not turn a replay into a manual scenario. */
+let reportsReq = 0;
+export interface PatchOpts { keepSource?: boolean }
+
+/** A completed run kept as Scenario A. Only final results are ever saved, so A and B are always comparable. */
+export interface SavedRun { savedAt: string; result: ScenarioResult }
+
 let unsubFinal: (() => void) | null = null;
+// Request identity: a response is applied only if no newer request, and no manual change, has replaced the one that asked for it.
+let forecastReq = 0;
+let conditionsReq = 0;
 let pendingRun = -1;    // sim run whose finish should finalize the score
 let finalizedRun = -1;
 
 export const useStore = create<State>((set, get) => ({
-  ds: null, error: null, page: "home", howTo: false, demo: false, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null,
+  ds: null, error: null, page: "home", howTo: false, demo: false, lang: "en", scenario: DEFAULT_SCENARIO, baseline: null, baselineProvisional: null, baselineFinal: null, result: null, saved: null,
+  reports: { status: "idle", items: [], at: null, error: null },
   selectedZoneId: null, selectedInletId: null, tab: "control", view: "3d",
-  layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, names: true, drainRisk: false },
+  layers: { risk: "off", peak: false, trees: true, buildings: true, roads: true, drains: true, facilities: true, water: true, rain: true, pumps: true, names: true, reports: true, drainRisk: false },
   playing: true, speed: 600, routeFrom: null, routeTo: null, routeThreshold: 0.25, apiOnline: null, simRunKey: 0, live: null,
   setLive: (live) => set({ live }),
   /** leave the home page; the water starts again from dry ground so it can be watched rising */
@@ -123,6 +145,7 @@ export const useStore = create<State>((set, get) => ({
     seek(0); get().setPlaying(true);
   },
   goHome: () => set({ page: "home", demo: false }),
+  goTo: (page) => set({ page, demo: false }),
   setHowTo: (howTo) => set({ howTo }),
   setDemo: (demo) => set({ demo }),
   liveMode: { on: false, hours: 24, status: "idle", forecast: null, caseKey: "likely", error: null },
@@ -131,22 +154,23 @@ export const useStore = create<State>((set, get) => ({
   /** Fill ground wetness and sea level from Open-Meteo, then rerun. Values that could not be loaded are left as they are. */
   async loadConditions(date) {
     const ds = get().ds; if (!ds) return;
+    const req = ++conditionsReq;
     set({ conditions: { status: "loading", date: date ?? null, data: get().conditions.data } });
     const [w, s, e, n] = ds.meta.bbox;
     const data = await getConditions((s + n) / 2, (w + e) / 2, { date, hours: get().liveMode.hours });
-    if ((get().conditions.date ?? null) !== (date ?? null)) return;   // a newer request replaced this one
+    if (req !== conditionsReq) return;   // a newer request, or a manual change of the scenario, replaced this one
     const p: Partial<Scenario> = {};
     // For a replayed day, a value that could not be loaded falls back to neutral (0) rather than keeping today's value.
     if (data.soilWetness !== null) p.soilWetness = data.soilWetness; else if (date) p.soilWetness = 0;
     if (data.seaLevelM !== null) p.seaLevelM = Math.max(0, data.seaLevelM); else if (date) p.seaLevelM = 0;
     set({ conditions: { status: data.soilWetness === null && data.seaLevelM === null ? "error" : "ok", date: date ?? null, data } });
-    if (Object.keys(p).length) get().applyScenario(p);
+    if (Object.keys(p).length) get().applyScenario(p, { keepSource: true });
   },
 
   setLiveOn(on) {
     set({ liveMode: { ...get().liveMode, on } });
     if (on) void get().refreshForecast();
-    else get().applyScenario({ ...DEFAULT_SCENARIO });   // back to what-if mode (drops the forecast storm)
+    else { forecastReq++; get().applyScenario({ ...DEFAULT_SCENARIO }); }   // back to what-if mode (drops the forecast storm)
   },
   setLiveHours(hours) {
     set({ liveMode: { ...get().liveMode, hours } });
@@ -159,25 +183,28 @@ export const useStore = create<State>((set, get) => ({
     const c = f.data.cases[caseKey];
     get().applyScenario({
       name: `Live forecast · ${caseKey} · ${c.total_mm} mm / ${f.data.hours} h`,
+      source: { kind: "forecast", series: caseKey },
       storm: stepStorm(c.hyetograph_mm, 1, { startIso: f.data.start_utc + "Z", label: `${f.data.source.name}, ${caseKey} member` }),
     });
   },
   /** Run an explicit hour-by-hour storm (e.g. a replayed day). Leaves Live mode without resetting the scenario. */
-  runStorm(storm, name) {
-    if (get().liveMode.on) set({ liveMode: { ...get().liveMode, on: false } });
-    get().applyScenario({ name, storm });
+  runStorm(storm, name, source) {
+    if (get().liveMode.on) { forecastReq++; set({ liveMode: { ...get().liveMode, on: false } }); }
+    get().applyScenario({ name, storm, source });
   },
   async refreshForecast() {
     const { ds, liveMode } = get(); if (!ds) return;
+    const req = ++forecastReq;
     set({ liveMode: { ...liveMode, status: "loading", error: null } });
     const [w, s, e, n] = ds.meta.bbox;
     try {
       const forecast = await getForecast((s + n) / 2, (w + e) / 2, liveMode.hours);
-      if (!get().liveMode.on) return;   // switched off while loading
+      if (req !== forecastReq || !get().liveMode.on) return;   // an older answer must never overwrite a newer choice
       set({ liveMode: { ...get().liveMode, status: "ok", forecast, error: null } });
       get().setLiveCase(get().liveMode.caseKey);
       void get().loadConditions();
     } catch (err) {
+      if (req !== forecastReq) return;
       set({ liveMode: { ...get().liveMode, status: "error", error: err instanceof Error ? err.message : String(err) } });
     }
   },
@@ -202,14 +229,39 @@ export const useStore = create<State>((set, get) => ({
     get().restart();
   },
   setLang: (lang) => set({ lang }),
+  /** Resident reports (public view). Only the newest answer is kept; an old one arriving late is dropped. */
+  async loadReports() {
+    const req = ++reportsReq;
+    set({ reports: { ...get().reports, status: "loading", error: null } });
+    try {
+      const r = await civic.community();
+      if (req !== reportsReq) return;
+      set({ reports: { status: "ok", items: r.reports, at: Date.now(), error: null } });
+    } catch (e) {
+      if (req !== reportsReq) return;
+      set({ reports: { ...get().reports, status: "error", error: e instanceof Error ? e.message : String(e) } });
+    }
+  },
+  saveRun() {
+    const result = get().result;
+    if (!result || result.stage !== "final") return;   // a provisional score has no simulated water: not comparable
+    set({ saved: { savedAt: new Date().toISOString(), result } });
+  },
+  clearSaved: () => set({ saved: null }),
 
-  patchScenario(p) {
+  patchScenario(p, opts) {
     const ds = get().ds; if (!ds) return;
-    const scenario: Scenario = { ...get().scenario, ...p };
+    const cur = get().scenario;
+    const source = sourceAfterPatch(cur, p, opts);
+    const scenario: Scenario = { ...cur, ...p, source };
+    // A scenario changed by hand must not keep the name of the replay or forecast it came from.
+    if (source.kind === "manual" && source.from && cur.source?.kind !== "manual" && !("name" in p)) scenario.name = `Changed from: ${cur.name}`.slice(0, 80);
+    // A manual change replaces whatever automatic fill is still on its way (ground and sea data for a replayed day).
+    if (!opts?.keepSource && source.kind === "manual" && isMaterialChange(cur, p)) conditionsReq++;
     // Moving the rain or duration sliders leaves forecast / replay mode: drop the hyetograph.
     if (!("storm" in p) && ("rainfallMm" in p || "durationH" in p)) {
       delete scenario.storm;
-      if (get().liveMode.on) set({ liveMode: { ...get().liveMode, on: false } });   // manual rain = what-if mode
+      if (get().liveMode.on) { forecastReq++; set({ liveMode: { ...get().liveMode, on: false } }); }   // manual rain = what-if mode
     }
     // A hyetograph fixes the total depth and duration used by the risk index.
     if (scenario.storm) {
@@ -227,11 +279,11 @@ export const useStore = create<State>((set, get) => ({
     if (!peakAtPlayhead(peak, true)) return;
     finalizedRun = simData.runId;
     const final = evaluate(ds, scenario, { water: zoneWater(ds, peak) });
-    const { baselineFinal, baselineProvisional } = get();
-    set({ result: final, baseline: baselineFinal ?? baselineProvisional });
+    // The final result is compared only with the FINAL baseline. Without baseline_water.json there is none: no comparison.
+    set({ result: final, baseline: get().baselineFinal });
   },
   applyScenario(p, opts) {
-    get().patchScenario(p);
+    get().patchScenario(p, opts);
     if (opts?.restart !== false) get().restart();
   },
   toggleInlet(id) {
@@ -268,11 +320,9 @@ export const useStore = create<State>((set, get) => ({
   restart() {
     const { ds, scenario } = get(); if (!ds || !get().result) return;
     // a new run always starts from the provisional score of the CURRENT scenario
-    const result = evaluate(ds, scenario);
-    set({ result, baseline: get().baselineProvisional });
-    const nx = ds.grid.nx;
-    const pumpCells = result.pumpSites.map((p) => Math.min(ds.grid.ny - 1, Math.floor(p.y / ds.grid.cell_m)) * nx + Math.min(nx - 1, Math.floor(p.x / ds.grid.cell_m)));
-    startSim(ds, result.inletOpen, pumpCells, scenarioStorm(scenario), { conditions: { soilWetness: scenario.soilWetness ?? 0, seaLevelM: scenario.seaLevelM ?? 0 } });
+    const inp = simInputs(ds, scenario);
+    set({ result: inp.result, baseline: get().baselineProvisional });
+    startSim(ds, inp.inletOpen, inp.pumpCells, scenarioStorm(scenario), { conditions: inp.conditions });
     pendingRun = simData.runId;
     seek(0);
     set({ playing: true, simRunKey: get().simRunKey + 1 });

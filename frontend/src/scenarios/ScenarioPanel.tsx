@@ -21,7 +21,7 @@ function Slider({ label, value, min, max, step, unit, onChange, hint }: {
 export function ScenarioPanel() {
   const t = useT();
   const sc = useStore((s) => s.scenario);
-  const layers = useStore((s) => s.layers);
+  const layers = useStore((s) => s.layers); const baseline = useStore((s) => s.baseline);
   const result = useStore((s) => s.result)!;
   const patch = useStore((s) => s.patchScenario);
   const restart = useStore((s) => s.restart);
@@ -43,7 +43,7 @@ export function ScenarioPanel() {
 
   const risk: { id: RiskLayer; k: string }[] = [{ id: "off", k: "layer.riskOff" }, { id: "index", k: "layer.riskIndex" }, { id: "delta", k: "layer.riskDelta" }];
   const toggles: { k: keyof typeof layers; label: string }[] = [
-    { k: "water", label: "layer.water" }, { k: "peak", label: "layer.peak" }, { k: "buildings", label: "layer.buildings" }, { k: "roads", label: "layer.roads" },
+    { k: "water", label: "layer.water" }, { k: "reports", label: "layer.reports" }, { k: "peak", label: "layer.peak" }, { k: "buildings", label: "layer.buildings" }, { k: "roads", label: "layer.roads" },
     { k: "drains", label: "layer.drains" }, { k: "trees", label: "layer.trees" }, { k: "facilities", label: "layer.facilities" }, { k: "pumps", label: "layer.pumps" }, { k: "rain", label: "layer.rain" }, { k: "names", label: "layer.names" },
   ];
 
@@ -89,7 +89,7 @@ export function ScenarioPanel() {
         <details className="fold">
           <summary>{t("layer.title")}</summary>
           <div className="seg">
-            {risk.map((r) => <button key={r.id} className={layers.risk === r.id ? "on" : ""} aria-pressed={layers.risk === r.id} onClick={() => setLayers({ risk: r.id })}>{t(r.k)}</button>)}
+            {risk.map((r) => <button key={r.id} className={layers.risk === r.id ? "on" : ""} aria-pressed={layers.risk === r.id} disabled={r.id === "delta" && !baseline} title={r.id === "delta" && !baseline ? t("cmp.unavailable") : undefined} onClick={() => setLayers({ risk: r.id })}>{t(r.k)}</button>)}
           </div>
           <div className="toggles">
             {toggles.map((x) => (

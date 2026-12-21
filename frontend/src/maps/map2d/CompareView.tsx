@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { FACILITY, NAVY } from "../../components/palette";
+import { ABCompare } from "./ABCompare";
 import { BAND_COLORS, exposureSummary, indexColor } from "../../scenarios/engine/risk";
 import type { Band, Dataset, ScenarioResult } from "../../scenarios/engine/types";
 
 type Kind = "baseline" | "scenario" | "delta";
 const BANDS: Band[] = ["lower", "moderate", "higher", "highest"];
 
-function Panel({ kind, ds, res, base, title }: { kind: Kind; ds: Dataset; res: ScenarioResult; base: ScenarioResult; title: string }) {
+function Panel({ kind, ds, res, base, title }: { kind: Kind; ds: Dataset; res: ScenarioResult; base: ScenarioResult | null; title: string }) {
   const c = useRef<HTMLCanvasElement>(null); const sel = useStore((s) => s.selectedZoneId);
   const select = useStore((s) => s.selectZone);
   useEffect(() => {
@@ -21,7 +22,7 @@ function Panel({ kind, ds, res, base, title }: { kind: Kind; ds: Dataset; res: S
       const [W, H] = ds.meta.size_m, sc = Math.min(w / W, h / H), ox = (w - W * sc) / 2, oy = (h - H * sc) / 2;
       const X = (x: number) => ox + x * sc, Y = (y: number) => oy + (H - y) * sc, zs = ds.zones.size_m;
       ds.zones.zones.forEach((z, i) => {
-        const v = kind === "baseline" ? base.zones[i].index : kind === "scenario" ? res.zones[i].index : res.zones[i].index - base.zones[i].index;
+        const v = kind === "scenario" || !base ? res.zones[i].index : kind === "baseline" ? base.zones[i].index : res.zones[i].index - base.zones[i].index;
         let col: string;
         if (kind === "delta") { const m = Math.min(1, Math.abs(v) / 14); col = v >= 0 ? `rgba(178,24,43,${0.04 + m * 0.9})` : `rgba(33,102,172,${0.04 + m * 0.9})`; }
         else { const [r, gg, b] = indexColor(v); col = `rgb(${r * 255 | 0},${gg * 255 | 0},${b * 255 | 0})`; }
@@ -47,8 +48,18 @@ function Panel({ kind, ds, res, base, title }: { kind: Kind; ds: Dataset; res: S
 
 export function CompareView() {
   const t = useT();
-  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline)!; const sc = useStore((s) => s.scenario);
-  const eb = useMemo(() => exposureSummary(ds, base), [ds, base]); const es = useMemo(() => exposureSummary(ds, res), [ds, res]);
+  const ds = useStore((s) => s.ds)!; const res = useStore((s) => s.result)!; const base = useStore((s) => s.baseline); const sc = useStore((s) => s.scenario);
+  const eb = useMemo(() => (base ? exposureSummary(ds, base) : null), [ds, base]); const es = useMemo(() => exposureSummary(ds, res), [ds, res]);
+  if (!base || !eb) {
+    // Never compare a final result with a provisional baseline (or the other way round): show the scenario alone and say why.
+    return (
+      <div className="compare">
+        <div className="cmp-grid one"><Panel kind="scenario" ds={ds} res={res} base={null} title={`${t("cmp.scenario")} · ${sc.rainfallMm} mm / ${sc.durationH} h · ${Math.round(sc.blockageFrac * 100)}%`} /></div>
+        <div className="hint warn-text pad" role="status">{t("cmp.unavailable")}</div>
+        <ABCompare />
+      </div>
+    );
+  }
   const rows: [string, string, string][] = [
     [t("ov.meanIndex"), base.meanIndex.toFixed(1), res.meanIndex.toFixed(1)],
     ...BANDS.map((b): [string, string, string] => [t(`band.${b}`), String(base.bandCounts[b]), String(res.bandCounts[b])]),
@@ -68,6 +79,7 @@ export function CompareView() {
       </table>
       <div className="legend-inline">{BANDS.map((b) => <span key={b}><i style={{ background: BAND_COLORS[b] }} />{t(`band.${b}`)}</span>)}</div>
       <div className="muted small pad">{t("cmp.note")}</div>
+      <ABCompare />
     </div>
   );
 }

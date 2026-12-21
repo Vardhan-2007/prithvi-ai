@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { stepStorm } from "../../maps/twin3d/sim/storm";
 import { FieldReportsCard } from "./FieldReportsCard";
 import { loadFieldReports } from "../../scenarios/engine/fieldReports";
+import { isReplayOf, wasReplayOf } from "../../scenarios/engine/source";
 import { getReplay, loadObserved, scoreReports, type ObservedReport, type ReplayRain, type ReplaySeriesKey } from "../../scenarios/engine/replay";
 
 const KEYS: ReplaySeriesKey[] = ["forecast_day_ahead", "actual"];
@@ -23,14 +24,18 @@ export function ReplayTab() {
   useEffect(() => { void loadObserved().then(setReports); }, []);
   const [field, setField] = useState<ObservedReport[]>(() => loadFieldReports());
 
+  const req = useRef(0);   // request identity: only the newest request may fill the screen
   const load = async () => {
+    const mine = ++req.current;
     setStatus("loading"); setErr("");
     const [w, s, e, n] = ds.meta.bbox;
-    try { setRain(await getReplay((s + n) / 2, (w + e) / 2, day)); setStatus("idle"); }
-    catch (x) { setRain(null); setStatus("error"); setErr(x instanceof Error ? x.message : String(x)); }
+    try { const r = await getReplay((s + n) / 2, (w + e) / 2, day); if (mine === req.current) { setRain(r); setStatus("idle"); } }
+    catch (x) { if (mine === req.current) { setRain(null); setStatus("error"); setErr(x instanceof Error ? x.message : String(x)); } }
   };
   const nameFor = (k: ReplaySeriesKey) => `Replay ${rain!.date} · ${t(`rp.series.${k}`)}`;
-  const replaying = rain && KEYS.some((k) => sc.name === nameFor(k));
+  // Identity comes from the scenario source, not from its (translated) name; changing the inputs ends the replay.
+  const replaying = !!rain && isReplayOf(sc, rain.date);
+  const changed = !!rain && wasReplayOf(sc, rain.date);
   const check = useMemo(() => (replaying && res.stage === "final" ? scoreReports(ds, res, [...reports, ...field], rain!.date) : null), [replaying, res, reports, field, rain, ds]);
 
   return (
@@ -39,7 +44,7 @@ export function ReplayTab() {
         <div className="card-kicker">{t("rp.title")}</div>
         <p className="muted small">{t("rp.intro")}</p>
         <label className="slider"><span className="slider-head"><span>{t("rp.date")}</span></span>
-          <input type="date" value={day} max={yesterday()} onChange={(e) => setDay(e.target.value)} />
+          <input type="date" value={day} max={yesterday()} onChange={(e) => { req.current++; setStatus("idle"); setDay(e.target.value); }} />
         </label>
         <button className="btn primary" onClick={() => { void load(); }} disabled={status === "loading"}>{status === "loading" ? t("rp.loading") : t("rp.load")}</button>
         {status === "error" ? <p className="hint warn-text">{t("rp.error")} {err}</p> : null}
@@ -48,7 +53,7 @@ export function ReplayTab() {
             {KEYS.map((k) => rain.series[k] ? (
               <div className="kv" key={k}>
                 <span>{t(`rp.series.${k}`)}: <b>{rain.totals_mm[k]} mm</b></span>
-                <button className="btn" onClick={() => { runStorm(stepStorm(rain.series[k]!, 1, { startIso: `${rain.date}T00:00+05:30`, label: t(`rp.series.${k}`) }), nameFor(k)); void loadConditions(rain.date); }}>{t("rp.run")}</button>
+                <button className="btn" onClick={() => { runStorm(stepStorm(rain.series[k]!, 1, { startIso: `${rain.date}T00:00+05:30`, label: t(`rp.series.${k}`) }), nameFor(k), { kind: "replay", date: rain.date, series: k }); void loadConditions(rain.date); }}>{t("rp.run")}</button>
               </div>
             ) : null)}
             {rain.notes.map((n, i) => <p key={i} className="hint">{n}</p>)}
@@ -60,7 +65,7 @@ export function ReplayTab() {
       {rain ? (
         <section className="card">
           <div className="card-kicker">{t("rp.check")}</div>
-          {!replaying ? <p className="muted small">{t("rp.notThis")}</p>
+          {!replaying ? <p className="muted small">{t(changed ? "rp.changed" : "rp.notThis")}</p>
             : res.stage !== "final" ? <p className="muted small">{t("rp.waiting")}</p>
             : !check || check.checks.length === 0 ? (
               <>

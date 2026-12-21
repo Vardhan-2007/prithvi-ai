@@ -3,6 +3,8 @@
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
+# reports are kept in an SQLite file; /tmp is writable by the non-root user but is erased when the container restarts
+ENV PRITHVI_DB_PATH=/tmp/civic.sqlite3
 WORKDIR /app
 
 # runtime dependencies only (pytest/httpx are for tests)

@@ -4,6 +4,8 @@
 // probes the visitor's own localhost.
 const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")).replace(/\/+$/, "");
 
+export const API_BASE = BASE;
+
 import type { BriefingBody } from "../../scenarios/engine/aiBrief";
 
 async function j<T>(path: string, init?: RequestInit, timeout = 4000): Promise<T> {

@@ -12,3 +12,4 @@ dist/
 node_modules/
 docs/demo/*.mp4
 docs/demo/*.srt
+backend/var/
