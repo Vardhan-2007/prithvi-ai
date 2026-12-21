@@ -37,7 +37,8 @@ tide and wet ground included for a coastal town. (3) It measures itself (Replay)
 
 **Does it work? Is it accurate?** It is not calibrated. We replayed three storm days with the rain that fell and got
 **0 of 4** reports matched; the flagged zones were 558–1,540 m from the reported streets. The likely main cause is that the
-terrain data cannot see street-level low spots; blocked or overloaded drains may also be a cause, and our data cannot separate the two. We tested 30 m data: still 0 hits, so we did not apply it. We would rather show
+terrain data cannot see street-level low spots; blocked or overloaded drains may also be a cause, and our data cannot separate the two. We tested 30 m data: still 0 hits, so we did not apply it. The Replay tab itself prints a
+yardstick: picking 5 zones at random would hit about 1.5 of 4, and "the model does not beat guessing yet". We would rather show
 the measurement than claim accuracy. (`docs/validation.md`)
 
 **Why should a municipality trust it then?** As a planning aid that is transparent: every number has a stated source and
