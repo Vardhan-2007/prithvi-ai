@@ -421,5 +421,167 @@
   "url": "",
   "kind": "document",
   "text": "Guided demo. The \"1-minute demo\" button in the header walks through the main features in seven steps and resets the scenario at the end."
+ },
+ {
+  "doc_id": "doc-ndma-uf",
+  "chunk": 0,
+  "title": "NDMA Guidelines on Management of Urban Flooding (2010) - summary",
+  "publisher": "PRITHVI AI team summary of NDMA guidelines (Sept 2010)",
+  "url": "https://ndma.gov.in/sites/default/files/PDF/Guidelines/management_urban_flooding.pdf",
+  "kind": "official-summary",
+  "text": "This is a short summary in our own words of the National Disaster Management Authority's Guidelines on Management of Urban Flooding, published in September 2010. NDMA chose to treat urban flooding as a separate disaster from riverine floods, because towns flood from intense local rain on paved surfaces and choked drains. Read the original document for the full text."
+ },
+ {
+  "doc_id": "doc-ndma-uf",
+  "chunk": 1,
+  "title": "NDMA Guidelines on Management of Urban Flooding (2010) - summary",
+  "publisher": "PRITHVI AI team summary of NDMA guidelines (Sept 2010)",
+  "url": "https://ndma.gov.in/sites/default/files/PDF/Guidelines/management_urban_flooding.pdf",
+  "kind": "official-summary",
+  "text": "Monitoring and warning. The guidelines call for a local network of automatic rain gauges in towns at a density of one gauge in every 4 square kilometres, an expanded Doppler weather radar network over urban areas, rainfall forecasts issued by watershed, and an urban flood early warning system."
+ },
+ {
+  "doc_id": "doc-ndma-uf",
+  "chunk": 2,
+  "title": "NDMA Guidelines on Management of Urban Flooding (2010) - summary",
+  "publisher": "PRITHVI AI team summary of NDMA guidelines (Sept 2010)",
+  "url": "https://ndma.gov.in/sites/default/files/PDF/Guidelines/management_urban_flooding.pdf",
+  "kind": "official-summary",
+  "text": "Mapping and drains. Every Class I, II and III town is to be mapped on a GIS platform, with contour mapping at a 0.2 to 0.5 metre contour interval and a GIS inventory of the existing storm-water drains. The catchment is the basis for designing storm-water drains, and the watershed is the basis for all urban flood management actions. New drains are to be designed with the Rational Method, using runoff coefficients up to 0.95 for the approved land use."
+ },
+ {
+  "doc_id": "doc-ndma-uf",
+  "chunk": 3,
+  "title": "NDMA Guidelines on Management of Urban Flooding (2010) - summary",
+  "publisher": "PRITHVI AI team summary of NDMA guidelines (Sept 2010)",
+  "url": "https://ndma.gov.in/sites/default/files/PDF/Guidelines/management_urban_flooding.pdf",
+  "kind": "official-summary",
+  "text": "Before the monsoon. Pre-monsoon desilting of drains is to be completed before 31 March every year. Residents' Welfare Associations and community groups should be involved in monitoring this work. Encroachments on drains and floodplains are to be removed, and public awareness should cover solid-waste disposal, because garbage and construction debris dumped in drains cut their capacity."
+ },
+ {
+  "doc_id": "doc-ndma-uf",
+  "chunk": 4,
+  "title": "NDMA Guidelines on Management of Urban Flooding (2010) - summary",
+  "publisher": "PRITHVI AI team summary of NDMA guidelines (Sept 2010)",
+  "url": "https://ndma.gov.in/sites/default/files/PDF/Guidelines/management_urban_flooding.pdf",
+  "kind": "official-summary",
+  "text": "Cloudbursts. The guidelines describe a cloudburst as very heavy rain over a small area in a short time, with intensity of the order of 100 mm per hour."
+ },
+ {
+  "doc_id": "doc-cpheeo-swd",
+  "chunk": 0,
+  "title": "CPHEEO Manual on Storm Water Drainage Systems (2019) - what it covers",
+  "publisher": "PRITHVI AI team summary of the CPHEEO / MoHUA manual (2019)",
+  "url": "https://mohua.gov.in/",
+  "kind": "official-summary",
+  "text": "This is a short pointer in our own words to the Manual on Storm Water Drainage Systems published in 2019 by the Central Public Health and Environmental Engineering Organisation (CPHEEO) of the Ministry of Housing and Urban Affairs. It is the national engineering reference that towns use to plan, design, operate and maintain storm-water drains. Design values such as return periods and drain velocities must be taken from the manual itself; this summary does not reproduce them."
+ },
+ {
+  "doc_id": "doc-cpheeo-swd",
+  "chunk": 1,
+  "title": "CPHEEO Manual on Storm Water Drainage Systems (2019) - what it covers",
+  "publisher": "PRITHVI AI team summary of the CPHEEO / MoHUA manual (2019)",
+  "url": "https://mohua.gov.in/",
+  "kind": "official-summary",
+  "text": "How drains are sized. Engineers estimate the peak runoff a drain must carry from the catchment area, the rainfall intensity for the design storm and a runoff coefficient that rises as more ground is paved. For small urban catchments the Rational Method is the common way to do this, and NDMA's urban flooding guidelines also point to it. Larger systems use hydrologic and hydraulic computer models such as SWMM."
+ },
+ {
+  "doc_id": "doc-cpheeo-swd",
+  "chunk": 2,
+  "title": "CPHEEO Manual on Storm Water Drainage Systems (2019) - what it covers",
+  "publisher": "PRITHVI AI team summary of the CPHEEO / MoHUA manual (2019)",
+  "url": "https://mohua.gov.in/",
+  "kind": "official-summary",
+  "text": "Why maintenance matters. A drain only carries its design flow when it is clean. Silt, plastic, garbage and construction debris reduce the open cross-section, and blocked inlets stop street water from reaching the drain at all. This is why regular desilting and keeping solid waste out of drains appear in both the manual and the NDMA guidelines."
+ },
+ {
+  "doc_id": "doc-cpheeo-swd",
+  "chunk": 3,
+  "title": "CPHEEO Manual on Storm Water Drainage Systems (2019) - what it covers",
+  "publisher": "PRITHVI AI team summary of the CPHEEO / MoHUA manual (2019)",
+  "url": "https://mohua.gov.in/",
+  "kind": "official-summary",
+  "text": "How PRITHVI AI relates. PRITHVI AI does not use a surveyed drain inventory or design storms from the manual. Its drains are proxy inlets and its blockage setting is an assumption, so its results are a planning aid and not a drainage design check."
+ },
+ {
+  "doc_id": "doc-imd-rain",
+  "chunk": 0,
+  "title": "IMD rainfall categories (24-hour) explained",
+  "publisher": "PRITHVI AI team summary of IMD rainfall terminology",
+  "url": "https://mausam.imd.gov.in/",
+  "kind": "official-summary",
+  "text": "The India Meteorological Department describes how much rain fell or is expected in a station's 24-hour total using fixed categories. These are the categories used in IMD's press releases and warnings: very light rain 0.1 to 2.4 mm, light rain 2.5 to 15.5 mm, moderate rain 15.6 to 64.4 mm, heavy rain 64.5 to 115.5 mm, very heavy rain 115.6 to 204.4 mm, and extremely heavy rain 204.5 mm or more. Always check the current definitions on the IMD website."
+ },
+ {
+  "doc_id": "doc-imd-rain",
+  "chunk": 1,
+  "title": "IMD rainfall categories (24-hour) explained",
+  "publisher": "PRITHVI AI team summary of IMD rainfall terminology",
+  "url": "https://mausam.imd.gov.in/",
+  "kind": "official-summary",
+  "text": "What this means for a town. The categories describe a 24-hour total, but town streets flood from short bursts: 50 mm falling in one hour can overwhelm drains even on a day that ends up only in the heavy category. NDMA describes a cloudburst as rain of the order of 100 mm per hour over a small area."
+ },
+ {
+  "doc_id": "doc-imd-rain",
+  "chunk": 2,
+  "title": "IMD rainfall categories (24-hour) explained",
+  "publisher": "PRITHVI AI team summary of IMD rainfall terminology",
+  "url": "https://mausam.imd.gov.in/",
+  "kind": "official-summary",
+  "text": "Official warnings come only from IMD and the district administration."
+ },
+ {
+  "doc_id": "doc-imd-rain",
+  "chunk": 3,
+  "title": "IMD rainfall categories (24-hour) explained",
+  "publisher": "PRITHVI AI team summary of IMD rainfall terminology",
+  "url": "https://mausam.imd.gov.in/",
+  "kind": "official-summary",
+  "text": "How PRITHVI AI relates. The rainfall in PRITHVI AI is a scenario: a value you choose, a replayed past day, or an ensemble forecast reduced to low, likely and high storms. It is not an IMD warning."
+ },
+ {
+  "doc_id": "doc-ward-checklist",
+  "chunk": 0,
+  "title": "Ward monsoon-preparedness checklist (planning aid)",
+  "publisher": "PRITHVI AI team planning aid, based on NDMA urban flooding guidelines",
+  "url": "https://ndma.gov.in/en/ndma-guidelines",
+  "kind": "planning-aid",
+  "text": "This is a planning aid written by the PRITHVI AI team for ward officers, drawing on the NDMA Guidelines on Management of Urban Flooding. It is not an official circular. Follow your municipal commissioner's and district administration's instructions."
+ },
+ {
+  "doc_id": "doc-ward-checklist",
+  "chunk": 1,
+  "title": "Ward monsoon-preparedness checklist (planning aid)",
+  "publisher": "PRITHVI AI team planning aid, based on NDMA urban flooding guidelines",
+  "url": "https://ndma.gov.in/en/ndma-guidelines",
+  "kind": "planning-aid",
+  "text": "Before the monsoon (by March). Finish desilting of drains, as NDMA asks for this to be done before 31 March. Walk the low spots and note blocked inlets, broken covers and debris dumped in drains. Keep a list of drain encroachments. Update the ward's list of schools, hospitals and other critical facilities and the roads that reach them."
+ },
+ {
+  "doc_id": "doc-ward-checklist",
+  "chunk": 2,
+  "title": "Ward monsoon-preparedness checklist (planning aid)",
+  "publisher": "PRITHVI AI team planning aid, based on NDMA urban flooding guidelines",
+  "url": "https://ndma.gov.in/en/ndma-guidelines",
+  "kind": "planning-aid",
+  "text": "Every week in the monsoon. Clear the drain inlets at the lowest streets first, because water collects there before anywhere else. Check that pumps, fuel and operators are ready for known waterlogging spots. Work with Residents' Welfare Associations and community groups to report blocked drains and garbage in drains."
+ },
+ {
+  "doc_id": "doc-ward-checklist",
+  "chunk": 3,
+  "title": "Ward monsoon-preparedness checklist (planning aid)",
+  "publisher": "PRITHVI AI team planning aid, based on NDMA urban flooding guidelines",
+  "url": "https://ndma.gov.in/en/ndma-guidelines",
+  "kind": "planning-aid",
+  "text": "On a heavy-rain day. Watch IMD warnings and the district administration's instructions. Send crews to the inlets that matter most for the forecast rain. Keep access roads to hospitals and relief points open. Record where water actually collected and for how long, with photos, so the next season's plan improves."
+ },
+ {
+  "doc_id": "doc-ward-checklist",
+  "chunk": 4,
+  "title": "Ward monsoon-preparedness checklist (planning aid)",
+  "publisher": "PRITHVI AI team planning aid, based on NDMA urban flooding guidelines",
+  "url": "https://ndma.gov.in/en/ndma-guidelines",
+  "kind": "planning-aid",
+  "text": "After the rain. Note which streets flooded, which drains were blocked and what was cleared. These field reports are the evidence that improves any flood model, including PRITHVI AI's."
  }
 ]
