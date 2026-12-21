@@ -7,11 +7,13 @@ import { DrainsTab } from "./DrainsTab";
 import { RoutesTab } from "./RoutesTab";
 import { ReplayTab } from "./ReplayTab";
 import { AssistantTab } from "../assistant/AssistantTab";
+import { AgentTab } from "../agent/AgentTab";
 import { DataTab } from "../provenance/DataTab";
 
 const TABS: { id: RightTab; k: string }[] = [
   { id: "overview", k: "tab.overview" }, { id: "zone", k: "tab.zone" }, { id: "priority", k: "tab.priority" }, { id: "drains", k: "tab.drains" },
-  { id: "routes", k: "tab.routes" }, { id: "replay", k: "tab.replay" }, { id: "assistant", k: "tab.assistant" }, { id: "data", k: "tab.data" },
+  { id: "routes", k: "tab.routes" }, { id: "replay", k: "tab.replay" }, { id: "assistant", k: "tab.assistant" }, { id: "agent", k: "tab.agent" },
+  { id: "data", k: "tab.data" },
 ];
 
 export function RightPanel() {
@@ -30,6 +32,7 @@ export function RightPanel() {
         {tab === "routes" && <RoutesTab />}
         {tab === "replay" && <ReplayTab />}
         {tab === "assistant" && <AssistantTab />}
+        {tab === "agent" && <AgentTab />}
         {tab === "data" && <DataTab />}
       </div>
     </aside>

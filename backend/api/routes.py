@@ -7,8 +7,8 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 
 from config import AREA_ID, VERSION
-from models.schemas import AssistantRequest, ScenarioRequest
-from services import assistant, forecast, replay, scenarios, watsonx
+from models.schemas import AgentRequest, AssistantRequest, NotifyRequest, ScenarioRequest
+from services import agent, assistant, forecast, replay, scenarios, watsonx
 from services.data import dataset, zones_geojson
 
 router = APIRouter()
@@ -193,3 +193,33 @@ def assistant_query(req: AssistantRequest):
     """Cited answer. With IBM watsonx.ai keys on the server: Granite RAG over the BM25 sources (mode=granite-rag);
     otherwise, or on any watsonx failure, the extractive answer (mode=extractive)."""
     return assistant.ask(req.query, req.live_context, req.answer_language)
+
+
+@router.post("/api/v1/agent/run")
+async def agent_run(req: AgentRequest):
+    """Flood Ops agent morning check: forecast -> one flood-model run -> top zones -> brief -> DEMO alert log.
+    IBM Granite tool calling when watsonx keys are set on the server, otherwise a fixed offline plan. Returns the step trace."""
+    _area(req.area_id)
+    if agent._RUN_LOCK.locked():
+        raise HTTPException(429, "the agent is already running a check; retry in a few seconds", headers={"Retry-After": "15"})
+    async with agent._RUN_LOCK:
+        return await agent.run(req.area_id, req.hours, req.language, sim_lock=_SIM_LOCK)
+
+
+@router.get("/api/v1/agent/alerts")
+def agent_alerts():
+    """DEMO alert log written by the agent's notify tool. Nothing here was sent as SMS or any other message."""
+    return {"demo": True, "sent": False, "alerts": agent.alerts()}
+
+
+@router.get("/api/v1/scenarios/{sid}/top_zones")
+def scenario_top_zones(sid: str, n: int = Query(default=5, ge=1, le=8)):
+    """Highest-index zones of a scenario with nearest street, nearby facilities, blocked proxy inlets and the main reason
+    (the agent's top_zones tool, also used by the watsonx Orchestrate tool spec)."""
+    return {"scenario_id": sid, "zones": agent.top_zones_for(_scn(sid), n), "status": "indicative planning index, not a flood probability"}
+
+
+@router.post("/api/v1/agent/notify", status_code=201)
+def agent_notify(req: NotifyRequest):
+    """DEMO ONLY: add an alert to the in-app log (the agent's notify tool). No SMS or message is sent."""
+    return {**agent.log_alert(req.ward, req.message), "note": "DEMO: written to the in-app alert log only; nothing was sent"}

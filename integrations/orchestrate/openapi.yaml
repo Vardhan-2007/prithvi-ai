@@ -1,0 +1,189 @@
+openapi: 3.0.3
+info:
+  title: PRITHVI AI flood-ops tools
+  version: 0.1.0
+  description: >-
+    Tools of the PRITHVI AI Flood Ops agent, for import into IBM watsonx Orchestrate
+    (orchestrate tools import -k openapi -f openapi.yaml). Outputs are indicative planning indices and
+    uncalibrated simulations, not official forecasts or warnings. notify is a DEMO alert log: nothing is sent.
+servers:
+  - url: https://prithvi-ai-api.onrender.com
+paths:
+  /api/v1/areas/{area_id}/forecast:
+    get:
+      operationId: get_forecast
+      summary: Live ensemble rain forecast as low / likely / high storms
+      description: >-
+        Next 24, 48 or 72 hours of hourly rain at the pilot area from the ECMWF ensemble (Open-Meteo), reduced to
+        three storms (10th / 50th / 90th percentile members of total rain). A forecast-driven scenario input, not an
+        official forecast.
+      parameters:
+        - name: area_id
+          in: path
+          required: true
+          schema: {type: string, default: pilot_kakinada_01}
+        - name: hours
+          in: query
+          required: false
+          schema: {type: integer, enum: [24, 48, 72], default: 24}
+      responses:
+        "200":
+          description: Three storms with hour-by-hour rain (hyetograph_mm), total_mm and peak_mm_h.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  start_utc: {type: string}
+                  hours: {type: integer}
+                  members: {type: integer}
+                  cases:
+                    type: object
+                    properties:
+                      low: {$ref: "#/components/schemas/Storm"}
+                      likely: {$ref: "#/components/schemas/Storm"}
+                      high: {$ref: "#/components/schemas/Storm"}
+        "503": {description: Forecast service unreachable}
+  /api/v1/scenarios:
+    post:
+      operationId: run_scenario
+      summary: Run a flood scenario (optionally with the reference flood solver)
+      description: >-
+        Scores the 272 zones for a rainfall scenario. With simulate=true the reference flood solver also runs
+        (rain of at most 12 hours; one run at a time, 429 if busy) and the score becomes final. For a forecast storm,
+        pass its hourly rain as a hyetograph (at most 12 values when simulate=true).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rainfall_scenario]
+              properties:
+                area_id: {type: string, default: pilot_kakinada_01}
+                name: {type: string}
+                rainfall_scenario:
+                  type: object
+                  description: Either kind=user_defined with value (mm) and duration_hours, or kind=hyetograph with hyetograph_mm.
+                  properties:
+                    kind: {type: string, enum: [user_defined, hyetograph], default: user_defined}
+                    value: {type: number, description: total rain in mm (user_defined only)}
+                    duration_hours: {type: number, description: hours (user_defined only)}
+                    hyetograph_mm: {type: array, items: {type: number}, description: rain per hour in mm (hyetograph only)}
+                    step_hours: {type: number, default: 1}
+                drainage_blockage_fraction: {type: number, minimum: 0, maximum: 1, default: 0.25, description: assumed share of proxy drain inlets blocked}
+                simulate: {type: boolean, default: true}
+      responses:
+        "201":
+          description: Scenario id, score stage, mean index, band counts and summary.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  scenario_id: {type: string}
+                  score_stage: {type: string}
+                  mean_index: {type: number}
+                  band_counts: {type: object}
+                  summary: {type: object}
+        "429": {description: The flood solver is busy; retry in a few seconds}
+  /api/v1/scenarios/{sid}/top_zones:
+    get:
+      operationId: top_zones
+      summary: Highest-index zones of a scenario, with street, facilities and reason
+      description: >-
+        The n zones with the highest risk index in a scenario from run_scenario, each with the nearest named street,
+        nearby critical facilities, blocked proxy drain inlets and the main reason. Indicative planning index only.
+      parameters:
+        - name: sid
+          in: path
+          required: true
+          schema: {type: string}
+          description: scenario_id returned by run_scenario
+        - name: n
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1, maximum: 8, default: 5}
+      responses:
+        "200":
+          description: Ranked zones (indicative planning index, not a flood probability).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  zones:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        zone_id: {type: string}
+                        street: {type: string, nullable: true}
+                        index: {type: number}
+                        band: {type: string}
+                        main_factor: {type: string}
+                        reason: {type: string}
+                        blocked_inlets: {type: array, items: {type: string}}
+                        facilities_nearby: {type: array, items: {type: string}}
+  /api/v1/agent/notify:
+    post:
+      operationId: notify
+      summary: DEMO ONLY - add an alert to the in-app alert log (no SMS or message is sent)
+      description: >-
+        Writes a one-line alert for a ward to the PRITHVI AI in-app alert log. This is a demo: no SMS, WhatsApp or
+        e-mail is sent, and the response always has sent=false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ward, message]
+              properties:
+                ward: {type: string, maxLength: 80}
+                message: {type: string, maxLength: 300}
+      responses:
+        "201":
+          description: The logged alert (demo true, sent false).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ts: {type: string}
+                  ward: {type: string}
+                  message: {type: string}
+                  demo: {type: boolean}
+                  sent: {type: boolean}
+  /api/v1/agent/run:
+    post:
+      operationId: morning_check
+      summary: Run the whole PRITHVI AI morning check in one call (forecast, one flood run, top zones, brief, demo alert)
+      description: >-
+        Runs the PRITHVI AI Flood Ops agent on the server: live forecast, one flood-model run, top zones, a short ward
+        brief (English or Telugu) and a demo alert. Returns the step-by-step trace. Can take up to two minutes.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                area_id: {type: string, default: pilot_kakinada_01}
+                hours: {type: integer, enum: [24, 48, 72], default: 24}
+                language: {type: string, enum: [en, te], default: en}
+      responses:
+        "200":
+          description: Step trace, brief, top zones and the demo alert.
+          content:
+            application/json:
+              schema: {type: object}
+        "429": {description: A check is already running}
+components:
+  schemas:
+    Storm:
+      type: object
+      properties:
+        hyetograph_mm: {type: array, items: {type: number}}
+        total_mm: {type: number}
+        peak_mm_h: {type: number}

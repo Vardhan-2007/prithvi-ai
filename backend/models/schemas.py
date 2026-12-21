@@ -57,3 +57,14 @@ class AssistantRequest(BaseModel):
     query: str = Field(min_length=2, max_length=500)
     live_context: str | None = Field(default=None, max_length=700)
     answer_language: Literal["en", "te"] = Field(default="en", description="language of a Granite answer; offline answers stay English")
+
+
+class AgentRequest(BaseModel):
+    area_id: str = "pilot_kakinada_01"
+    hours: Literal[24, 48, 72] = 24
+    language: Literal["en", "te"] = "en"
+
+
+class NotifyRequest(BaseModel):
+    ward: str = Field(min_length=1, max_length=80)
+    message: str = Field(min_length=1, max_length=300)

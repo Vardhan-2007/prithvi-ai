@@ -10,7 +10,7 @@ import { facilityNode, shortestPath } from "./scenarios/engine/routing";
 import { likeliestBlocked } from "./scenarios/engine/drains";
 import { getConditions, type ConditionsResult } from "./scenarios/engine/conditions";
 
-export type RightTab = "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "data";
+export type RightTab = "overview" | "zone" | "priority" | "drains" | "routes" | "replay" | "assistant" | "agent" | "data";
 export type MainView = "3d" | "map" | "compare";
 export type RiskLayer = "off" | "index" | "delta";
 
