@@ -64,14 +64,21 @@ def to_core(req) -> dict:
 
 
 def create(req) -> dict[str, Any]:
+    from . import sensors  # live drain sensors: a fresh "blocked" reading blocks that inlet unless the user set it by hand
+
     ds = dataset()
     core = to_core(req)
+    known = {i["id"] for i in ds["inlets"]}
+    from_sensors = {k: v for k, v in sensors.blocked_inlets().items() if k in known and k not in core["overrides"]}
+    core["overrides"] = {**from_sensors, **core["overrides"]}
     res = evaluate(ds, core)
     sid = f"scn_{uuid.uuid4().hex[:8]}"
     rec = {"scenario_id": sid, "status": "completed", "data_status": "simulated_scenario", "request": req.model_dump(), "core": core, "result": res,
            "score_stage": "provisional", "summary": _summary(ds, res),
            "mean_index": res["mean_index"], "baseline_mean_index": baseline()["mean_index"], "band_counts": res["band_counts"],
-           "assumptions": ASSUMPTIONS, "results_geojson_url": f"/api/v1/scenarios/{sid}/geojson"}
+           "assumptions": ASSUMPTIONS + ([f"Drain sensors reported standing water at {', '.join(sorted(from_sensors))}; "
+                                          "these inlets are treated as blocked (sensor threshold is an assumption)"] if from_sensors else []),
+           "sensor_blocked_inlets": sorted(from_sensors), "results_geojson_url": f"/api/v1/scenarios/{sid}/geojson"}
     _STORE[sid] = rec
     while len(_STORE) > 200:
         _STORE.popitem(last=False)

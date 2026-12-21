@@ -44,6 +44,17 @@ export function App() {
     api.health().then(() => useStore.getState().setApiOnline(true)).catch(() => useStore.getState().setApiOnline(false));
   }, []);
 
+  // live drain sensors (IoT prototype): poll the API every 10 s while it is reachable
+  const apiOnline = useStore((s) => s.apiOnline);
+  useEffect(() => {
+    if (!apiOnline || !ds) return;
+    let stop = false;
+    const tick = () => api.sensors().then((f) => { if (!stop) useStore.getState().setSensors(f.sensors, f.threshold_cm); }).catch(() => undefined);
+    void tick();
+    const id = window.setInterval(tick, 10000);
+    return () => { stop = true; window.clearInterval(id); };
+  }, [apiOnline, ds]);
+
   // warm the 2D map chunk once the app is showing, off the critical path
   useEffect(() => {
     if (!ds) return;

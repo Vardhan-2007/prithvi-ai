@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../../store";
 import { useT } from "../../components/i18n/i18n";
 import { MoneyCard } from "./MoneyCard";
+import { SensorsCard } from "./SensorsCard";
 import { drainWatchList, type DrainInfo, type Level } from "../../scenarios/engine/drains";
 
 const LEVEL_COLOR: Record<Level, string> = { high: "#f97316", medium: "#fbbf24", low: "#22d3ee" };
@@ -29,6 +30,7 @@ export function DrainsTab() {
 
   return (
     <div className="stack">
+      <SensorsCard />
       <section className="card">
         <div className="card-kicker">{t("dr.title")}</div>
         <p className="muted small">{t("dr.note")}</p>

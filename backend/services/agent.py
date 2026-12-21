@@ -154,7 +154,8 @@ async def t_run_scenario(st: AgentState, storm: str = "likely") -> dict:
     st.scenario = rec
     out = {"scenario_id": rec["scenario_id"], "storm": label, "what_if": st.scenario_is_what_if, "rain_mm": round(rec["core"]["rainfall_mm"], 1),
            "duration_h": rec["core"]["duration_h"], "assumed_blockage": DEFAULT_BLOCKAGE, "score_stage": rec["score_stage"],
-           "mean_index": round(rec["mean_index"], 1), "zones_higher_or_highest": rec["summary"]["zones_in_higher_or_highest_band"]}
+           "mean_index": round(rec["mean_index"], 1), "zones_higher_or_highest": rec["summary"]["zones_in_higher_or_highest_band"],
+           "sensor_blocked_inlets": rec.get("sensor_blocked_inlets", [])}
     if sim:
         out.update(peak_flooded_ha=sim["peak_flooded_ha"], simulation="uncalibrated scenario output")
     return out

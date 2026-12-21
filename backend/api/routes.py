@@ -3,13 +3,13 @@ from __future__ import annotations
 import asyncio
 from datetime import date
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 
 from config import AREA_ID, VERSION
-from models.schemas import AgentRequest, AssistantRequest, NotifyRequest, ScenarioRequest
-from services import agent, assistant, forecast, replay, scenarios, watsonx
-from services.data import dataset, zones_geojson
+from models.schemas import AgentRequest, AssistantRequest, NotifyRequest, ScenarioRequest, SensorReading
+from services import agent, assistant, forecast, replay, scenarios, sensors, watsonx
+from services.data import dataset, xy_to_lonlat, zones_geojson
 
 router = APIRouter()
 _SIM_LOCK = asyncio.Lock()
@@ -116,7 +116,8 @@ async def create_scenario(req: ScenarioRequest):
         raise HTTPException(422, f"unknown inlet id(s) in overrides: {', '.join(unknown[:5])}")
     if req.simulate and req.rainfall_scenario.duration_hours > 12:
         raise HTTPException(422, "simulate=true supports durations up to 12 h")
-    keys = ("scenario_id", "status", "data_status", "score_stage", "summary", "mean_index", "baseline_mean_index", "band_counts", "assumptions", "results_geojson_url")
+    keys = ("scenario_id", "status", "data_status", "score_stage", "summary", "mean_index", "baseline_mean_index", "band_counts", "assumptions",
+            "sensor_blocked_inlets", "results_geojson_url")
     if req.simulate:
         # the reference solver takes ~10 s of CPU: run one at a time so a burst of requests cannot exhaust a small host
         if _SIM_LOCK.locked():
@@ -223,3 +224,28 @@ def scenario_top_zones(sid: str, n: int = Query(default=5, ge=1, le=8)):
 def agent_notify(req: NotifyRequest):
     """DEMO ONLY: add an alert to the in-app log (the agent's notify tool). No SMS or message is sent."""
     return {**agent.log_alert(req.ward, req.message), "note": "DEMO: written to the in-app alert log only; nothing was sent"}
+
+
+@router.post("/api/v1/sensors/reading", status_code=201)
+def sensor_reading(r: SensorReading, x_sensor_token: str | None = Header(default=None)):
+    """Water level at a drain inlet from an IoT sensor (shared secret in X-Sensor-Token, set by SENSOR_TOKEN on the server).
+    A fresh reading at or above the threshold marks the inlet blocked in the next scenario."""
+    try:
+        sensors.check_token(x_sensor_token)
+    except sensors.SensorIngestDisabled as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except sensors.SensorAuthError as exc:
+        raise HTTPException(401, str(exc)) from exc
+    if r.inlet_id not in {i["id"] for i in dataset()["inlets"]}:
+        raise HTTPException(422, f"unknown inlet '{r.inlet_id}'")
+    return {**sensors.record(r.sensor_id, r.inlet_id, r.water_level_cm, r.ts), "threshold_cm": sensors.threshold_cm()}
+
+
+@router.get("/api/v1/sensors")
+def sensor_list():
+    """Latest reading per sensor, with the inlet's position, whether it counts as blocked, and whether it is stale."""
+    ds = dataset()
+    pos = {i["id"]: i for i in ds["inlets"]}
+    rows = [{**r, "lonlat": xy_to_lonlat(ds, pos[r["inlet_id"]]["x"], pos[r["inlet_id"]]["y"])} for r in sensors.latest() if r["inlet_id"] in pos]
+    return {"threshold_cm": sensors.threshold_cm(), "stale_after_min": sensors.stale_after_s() / 60, "sensors": rows,
+            "status": "prototype IoT feed; readings are kept in memory only; the blocked threshold is an assumption"}

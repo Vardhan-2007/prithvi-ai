@@ -1,3 +1,5 @@
+import type { SensorRow } from "../../scenarios/engine/sensors";
+
 // Optional FastAPI backend. The app is fully usable without it (local engine fallback), but when the API
 // is reachable the assistant and exports go through it - matching the contract in docs/contracts/openapi.json.
 // Dev: defaults to the local API. Production: no API unless VITE_API_URL is set at build time, so a deployed site never
@@ -32,6 +34,8 @@ export interface AgentRun {
   alerts: AgentAlert[]; notes: string[]; scenario_id: string | null; what_if_storm: boolean; top_zones: AgentZone[]; duration_s: number; status: string;
 }
 
+export interface SensorFeed { threshold_cm: number; stale_after_min: number; sensors: SensorRow[]; status: string }
+
 export const api = {
   health: () => j<{ status: string; version: string }>("/health", undefined, 1500),
   // generous timeout: a Granite answer (plus a translation step for Telugu) can take several seconds
@@ -41,6 +45,7 @@ export const api = {
   agentRun: (hours: number, language: "en" | "te") =>
     j<AgentRun>("/api/v1/agent/run", { method: "POST", body: JSON.stringify({ area_id: "pilot_kakinada_01", hours, language }) }, 180000),
   agentAlerts: () => j<{ demo: true; sent: false; alerts: AgentAlert[] }>("/api/v1/agent/alerts", undefined, 8000),
+  sensors: () => j<SensorFeed>("/api/v1/sensors", undefined, 8000),
   aiStatus: () => j<AiStatus>("/api/v1/ai/status", undefined, 4000),
   // Live mode forecast; generous timeout because the free backend may be waking up
   forecast: (hours: number) => j<unknown>(`/api/v1/areas/pilot_kakinada_01/forecast?hours=${hours}`, undefined, 20000),

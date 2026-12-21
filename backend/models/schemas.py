@@ -68,3 +68,10 @@ class AgentRequest(BaseModel):
 class NotifyRequest(BaseModel):
     ward: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=1, max_length=300)
+
+
+class SensorReading(BaseModel):
+    sensor_id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_.-]+$")
+    inlet_id: str = Field(min_length=1, max_length=40)
+    water_level_cm: float = Field(ge=0, le=500, description="standing water above the inlet's floor/grate, cm")
+    ts: str | None = Field(default=None, max_length=40, description="device time (ISO 8601), optional; freshness uses server time")
