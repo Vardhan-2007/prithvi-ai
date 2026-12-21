@@ -8,7 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 
 from config import AREA_ID, VERSION
 from models.schemas import AssistantRequest, ScenarioRequest
-from services import assistant, forecast, replay, scenarios
+from services import assistant, forecast, replay, scenarios, watsonx
 from services.data import dataset, zones_geojson
 
 router = APIRouter()
@@ -31,6 +31,12 @@ def _scn(sid: str) -> dict:
 @router.get("/health")
 def health():
     return {"status": "ok", "version": VERSION}
+
+
+@router.get("/api/v1/ai/status")
+def ai_status():
+    """Which AI provider answers: IBM watsonx.ai (keys set on the server) or the local engines. Never returns secrets."""
+    return watsonx.status()
 
 
 @router.get("/api/v1/areas")
