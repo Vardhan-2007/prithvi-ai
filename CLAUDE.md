@@ -1,6 +1,6 @@
 # PRITHVI AI — notes for Claude Code
 
-Neighbourhood flood-risk **digital twin** (HackWithAditya 2026, Smart Infrastructure & Water). Pilot area: central Kakinada, 1.6 × 1.7 km.
+Neighbourhood flood-risk **digital twin** (first place, 1M1B INNOVISION AP 2026). Pilot area: central Kakinada, 1.6 × 1.7 km.
 It is an **experimental planning and visualisation prototype**: rainfall is a user scenario, scores are indicative indices, water depths are uncalibrated. It is **not** a forecast.
 
 **Read first:** `docs/HANDOVER.md` (current state, unfinished work, gotchas) · `docs/prototype-guide.md` (every control, value and formula) · `docs/methodology.md` · `docs/limitations.md`.

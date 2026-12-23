@@ -1,6 +1,6 @@
 # AI-tool disclosure
 
-HackWithAditya allows coding assistants and AI APIs when they are disclosed, and accepts only code the team can explain.
+PRITHVI AI was built with AI coding assistance. The team submits only code it can explain.
 This file says plainly what was used and how.
 
 ## Tools used
