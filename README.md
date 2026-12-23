@@ -23,7 +23,7 @@ An interactive **3D flood-scenario twin** of a city neighbourhood: change the ra
 > They are **not** official forecasts, flood-depth estimates, evacuation instructions, or a substitute for local authorities.
 > For real warnings use the [India Meteorological Department](https://mausam.imd.gov.in/), [NDMA](https://ndma.gov.in/) and your district administration.
 
-Built for **HackWithAditya 2026** — theme *Smart Infrastructure & Water*.
+Winner, first place at **1M1B INNOVISION AP 2026**, hosted by KIET Group of Institutions in collaboration with IBM.
 
 **Live demo:** [prithvi-ai-psi.vercel.app](https://prithvi-ai-psi.vercel.app) · **API:** [prithvi-ai-api.onrender.com](https://prithvi-ai-api.onrender.com/docs) (interactive docs)
 > The API runs on a free tier that sleeps when idle: the first request after a pause can take up to a minute. The site keeps working meanwhile, using its in-browser engine.

@@ -1,6 +1,6 @@
-# HackWithAditya 2026: Level 1 submission sheet
+# PRITHVI AI: hackathon submission sheet
 
-Every field of the Level 1 form, ready to copy. Fill in the `[TEAM: ...]` lines yourselves.
+Project details for a submission form, ready to copy. Fill in the `[TEAM: ...]` lines yourselves.
 
 ## Team
 
